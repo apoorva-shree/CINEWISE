@@ -1,0 +1,60 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: cinewise-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cinewise}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cinewise_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-cinewise}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cinewise} -d ${POSTGRES_DB:-cinewise}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cinewise-backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-cinewise}:${POSTGRES_PASSWORD:-cinewise_dev_password}@postgres:5432/${POSTGRES_DB:-cinewise}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me-in-production-use-long-random-string-32b}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-1440}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: >
+      sh -c "python scripts/seed_db.py && uvicorn app.backend.main:app --host 0.0.0.0 --port 8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 25s
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cinewise-frontend
+    environment:
+      CINEWISE_API_URL: http://backend:8000
+      TMDB_API_KEY: ${TMDB_API_KEY:-}
+    ports:
+      - "8501:8501"
+    depends_on:
+      backend:
+        condition: service_healthy
+    command: >
+      streamlit run app/frontend/Home.py --server.port 8501 --server.address 0.0.0.0
+
+volumes:
+  postgres_data:

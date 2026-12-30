@@ -1,0 +1,206 @@
+{
+  "generated_at_utc": "2026-12-30T12:50:19.924964+00:00",
+  "total_runtime_seconds": 411.91,
+  "split": "validation",
+  "k": 10,
+  "relevance_threshold": 4.0,
+  "n_train_active_items": 71325,
+  "results": [
+    {
+      "model": "Popularity (Weighted Rating, m=1000)",
+      "k": 10,
+      "n_eval_users": 5000,
+      "precision_at_k": 0.01902,
+      "recall_at_k": 0.03329,
+      "ndcg_at_k": 0.03108,
+      "catalog_coverage": 0.00078,
+      "unique_items_recommended": 68,
+      "diversity_at_k": 0.82361,
+      "eval_seconds": 7.85,
+      "ms_per_user": 1.57,
+      "active_catalog_coverage": 0.00095
+    },
+    {
+      "model": "Popularity (Most Rated Count)",
+      "k": 10,
+      "n_eval_users": 5000,
+      "precision_at_k": 0.03198,
+      "recall_at_k": 0.05263,
+      "ndcg_at_k": 0.0493,
+      "catalog_coverage": 0.0016,
+      "unique_items_recommended": 140,
+      "diversity_at_k": 0.79626,
+      "eval_seconds": 8.14,
+      "ms_per_user": 1.627,
+      "active_catalog_coverage": 0.00196
+    },
+    {
+      "model": "Content-Based (TF-IDF Profile)",
+      "k": 10,
+      "n_eval_users": 5000,
+      "precision_at_k": 8e-05,
+      "recall_at_k": 0.00041,
+      "ndcg_at_k": 0.00035,
+      "catalog_coverage": 0.04452,
+      "unique_items_recommended": 3899,
+      "diversity_at_k": 0.14576,
+      "eval_seconds": 27.78,
+      "ms_per_user": 5.557,
+      "active_catalog_coverage": 0.05467
+    },
+    {
+      "model": "Item-Based CF (Shrunk Cosine)",
+      "k": 10,
+      "n_eval_users": 5000,
+      "precision_at_k": 0.0563,
+      "recall_at_k": 0.10285,
+      "ndcg_at_k": 0.09219,
+      "catalog_coverage": 0.00998,
+      "unique_items_recommended": 874,
+      "diversity_at_k": 0.81171,
+      "eval_seconds": 6.33,
+      "ms_per_user": 1.267,
+      "active_catalog_coverage": 0.01225
+    }
+  ],
+  "qualitative_checks": {
+    "Toy Story (1995)": {
+      "content_top5": [
+        [
+          "Toy Story 2 (1999)",
+          0.727
+        ],
+        [
+          "Mavka: The Forest Song (2023)",
+          0.682
+        ],
+        [
+          "Trolls Holiday (2017)",
+          0.682
+        ],
+        [
+          "Chickenhare and the Hamster of Darkness (2022)",
+          0.682
+        ],
+        [
+          "My Father's Dragon (2022)",
+          0.682
+        ]
+      ],
+      "item_cf_top5": [
+        [
+          "Toy Story 2 (1999)",
+          0.469
+        ],
+        [
+          "Star Wars: Episode IV - A New Hope (1977)",
+          0.4
+        ],
+        [
+          "Back to the Future (1985)",
+          0.374
+        ],
+        [
+          "Lion King, The (1994)",
+          0.373
+        ],
+        [
+          "Aladdin (1992)",
+          0.373
+        ]
+      ]
+    },
+    "Matrix, The (1999)": {
+      "content_top5": [
+        [
+          "DxM (2015)",
+          0.699
+        ],
+        [
+          "Gamer (2001)",
+          0.699
+        ],
+        [
+          "Interceptors (1999)",
+          0.699
+        ],
+        [
+          "Firehead (1991)",
+          0.699
+        ],
+        [
+          "Apex (2021)",
+          0.699
+        ]
+      ],
+      "item_cf_top5": [
+        [
+          "Fight Club (1999)",
+          0.568
+        ],
+        [
+          "Lord of the Rings: The Fellowship of the Ring, The (2001)",
+          0.551
+        ],
+        [
+          "Lord of the Rings: The Return of the King, The (2003)",
+          0.539
+        ],
+        [
+          "Star Wars: Episode V - The Empire Strikes Back (1980)",
+          0.534
+        ],
+        [
+          "Lord of the Rings: The Two Towers, The (2002)",
+          0.527
+        ]
+      ]
+    },
+    "Pulp Fiction (1994)": {
+      "content_top5": [
+        [
+          "The Investigator (2008)",
+          0.699
+        ],
+        [
+          "Under Construction (2003)",
+          0.699
+        ],
+        [
+          "Dirty Weekend (1973)",
+          0.682
+        ],
+        [
+          "Breaking News in Yuba County (2021)",
+          0.682
+        ],
+        [
+          "Killa Season (2006)",
+          0.682
+        ]
+      ],
+      "item_cf_top5": [
+        [
+          "Silence of the Lambs, The (1991)",
+          0.562
+        ],
+        [
+          "Shawshank Redemption, The (1994)",
+          0.541
+        ],
+        [
+          "Usual Suspects, The (1995)",
+          0.528
+        ],
+        [
+          "Seven (a.k.a. Se7en) (1995)",
+          0.514
+        ],
+        [
+          "Reservoir Dogs (1992)",
+          0.513
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "w_cf": 0.85,
+  "w_content": 0.15,
+  "w_pop": 0.0,
+  "pop_signal": "count",
+  "content_conf_m": 500.0,
+  "warm_start_threshold": 5,
+  "sim_w_cf": 0.7,
+  "sim_w_content": 0.3
+}

@@ -1,0 +1,400 @@
+{
+  "generated_at_utc": "2026-12-30T11:07:05.275568+00:00",
+  "movies": {
+    "rows": 87585,
+    "unique_movie_ids": 87585,
+    "duplicate_titles": 203,
+    "null_cells": 0,
+    "titles_with_single_year": 86968,
+    "titles_with_single_year_pct": 99.3,
+    "titles_with_year_range": 1,
+    "titles_without_year": 617,
+    "sample_titles_without_year": [
+      "Millions Game, The (Das Millionenspiel)",
+      "Mona and the Time of Burning Love (Mona ja palavan rakkauden aika) (1983))",
+      "Terrible Joe Moran",
+      "The Court-Martial of Jackie Robinson",
+      "In Our Garden",
+      "Stephen Fry In America - New World",
+      "Two: The Story of Roman & Nyro",
+      "A Year Along the Abandoned Road",
+      "Body/Cialo",
+      "Polskie g\u00f3wno"
+    ],
+    "year_min": 1874,
+    "year_max": 2023,
+    "sample_years_before_1888": [
+      "Man Walking Around a Corner (1887)",
+      "Sallie Gardner at a Gallop (1878)",
+      "Passage de Venus (1874)",
+      "Buffalo Running (1883)",
+      "Athlete Swinging a Pick (1880)",
+      "The Magic Rosette (1878)",
+      "The Kiss (1882)",
+      "Child Bringing Bouquet to Woman (1887)",
+      "Boys Playing Leapfrog: Side View (1887)",
+      "Semi-Nude Woman Hopping on Left Foot (1887)"
+    ],
+    "sample_years_after_2023": [],
+    "no_genres_listed_count": 7080,
+    "no_genres_listed_pct": 8.08,
+    "avg_genres_per_movie": 1.68,
+    "genre_counts": {
+      "Drama": 34175,
+      "Comedy": 23124,
+      "Thriller": 11823,
+      "Romance": 10369,
+      "Action": 9668,
+      "Documentary": 9363,
+      "Horror": 8654,
+      "(no genres listed)": 7080,
+      "Crime": 6976,
+      "Adventure": 5402,
+      "Sci-Fi": 4907,
+      "Animation": 4617,
+      "Children": 4520,
+      "Mystery": 4013,
+      "Fantasy": 3851,
+      "War": 2325,
+      "Western": 1696,
+      "Musical": 1059,
+      "Film-Noir": 353,
+      "IMAX": 195
+    },
+    "top_genre_pairs": {
+      "Comedy + Drama": 6081,
+      "Drama + Romance": 5943,
+      "Comedy + Romance": 4602,
+      "Drama + Thriller": 4565,
+      "Crime + Drama": 3762,
+      "Horror + Thriller": 3042,
+      "Action + Drama": 3022,
+      "Action + Thriller": 2850,
+      "Crime + Thriller": 2747,
+      "Action + Adventure": 2100,
+      "Mystery + Thriller": 1979,
+      "Children + Comedy": 1851,
+      "Action + Crime": 1834,
+      "Action + Comedy": 1748,
+      "Drama + Mystery": 1729
+    },
+    "movies_per_decade": {
+      "1870": 3,
+      "1880": 13,
+      "1890": 201,
+      "1900": 299,
+      "1910": 388,
+      "1920": 730,
+      "1930": 2592,
+      "1940": 2760,
+      "1950": 3616,
+      "1960": 4352,
+      "1970": 5990,
+      "1980": 6362,
+      "1990": 8215,
+      "2000": 15489,
+      "2010": 27972,
+      "2020": 7986
+    }
+  },
+  "links": {
+    "rows": 87585,
+    "unique_movie_ids": 87585,
+    "missing_imdb_id": 0,
+    "missing_tmdb_id": 124,
+    "missing_tmdb_pct": 0.14,
+    "duplicate_imdb_id": 0,
+    "duplicate_tmdb_id": 36,
+    "matches_movies_csv_exactly": true
+  },
+  "tags": {
+    "rows": 2000072,
+    "null_tags": 17,
+    "empty_or_whitespace_tags": 23,
+    "sorted_by_user_movie": true,
+    "duplicate_user_movie_normalized_tag": 15,
+    "unique_users": 15848,
+    "unique_movies_tagged": 51323,
+    "unique_normalized_tags": 131644,
+    "singleton_tags": 67831,
+    "singleton_tags_pct": 51.53,
+    "tags_ge_5_uses": 30774,
+    "tags_ge_20_uses": 10932,
+    "movies_with_ge_5_tags": 28801,
+    "movies_with_ge_10_tags": 18299,
+    "tags_per_movie_percentiles": {
+      "p0": 1.0,
+      "p5": 1.0,
+      "p10": 1.0,
+      "p25": 2.0,
+      "p50": 5.0,
+      "p75": 16.0,
+      "p90": 68.0,
+      "p95": 171.0,
+      "p99": 631.0,
+      "p100": 6697.0
+    },
+    "top_25_tags": {
+      "sci-fi": 11457,
+      "atmospheric": 10088,
+      "action": 9344,
+      "comedy": 9275,
+      "funny": 8088,
+      "surreal": 7480,
+      "visually appealing": 7253,
+      "based on a book": 6733,
+      "twist ending": 6600,
+      "romance": 6229,
+      "dark comedy": 6153,
+      "thought-provoking": 6003,
+      "dystopia": 5713,
+      "violence": 5483,
+      "cinematography": 5429,
+      "murder": 5238,
+      "social commentary": 5201,
+      "fantasy": 5154,
+      "thriller": 5050,
+      "quirky": 4954,
+      "stylized": 4948,
+      "adventure": 4860,
+      "psychology": 4847,
+      "dark": 4825,
+      "classic": 4741
+    },
+    "ts_min_utc": "2005-12-24T13:00:10+00:00",
+    "ts_max_utc": "2023-10-12T23:56:23+00:00",
+    "tags_per_year": {
+      "2005": 27,
+      "2006": 28624,
+      "2007": 25054,
+      "2008": 16431,
+      "2009": 58309,
+      "2010": 46194,
+      "2011": 48422,
+      "2012": 41255,
+      "2013": 48440,
+      "2014": 34961,
+      "2015": 91287,
+      "2016": 83132,
+      "2017": 83741,
+      "2018": 312545,
+      "2019": 91275,
+      "2020": 154746,
+      "2021": 574212,
+      "2022": 199927,
+      "2023": 61490
+    }
+  },
+  "ratings": {
+    "rows": 32000204,
+    "null_cells": 0,
+    "sorted_by_user_movie": true,
+    "duplicate_user_movie_pairs": 0,
+    "unique_users": 200948,
+    "unique_rated_movies": 84432,
+    "matrix_density_pct": 0.1886,
+    "matrix_sparsity_pct": 99.8114,
+    "rating_mean": 3.5404,
+    "rating_std": 1.059,
+    "rating_distribution": {
+      "0.5": 525132,
+      "1.0": 946675,
+      "1.5": 531063,
+      "2.0": 2028622,
+      "2.5": 1685386,
+      "3.0": 6054990,
+      "3.5": 4290105,
+      "4.0": 8367654,
+      "4.5": 2974000,
+      "5.0": 4596577
+    },
+    "users_with_lt_20_ratings": 0,
+    "users_with_ge_20_ratings": 200948,
+    "users_with_ge_100_ratings": 80675,
+    "users_with_ge_500_ratings": 12603,
+    "users_with_ge_1000_ratings": 3621,
+    "ratings_per_user_percentiles": {
+      "p0": 20.0,
+      "p5": 22.0,
+      "p10": 25.0,
+      "p25": 36.0,
+      "p50": 73.0,
+      "p75": 167.0,
+      "p90": 364.0,
+      "p95": 571.0,
+      "p99": 1290.0,
+      "p100": 33332.0
+    },
+    "movies_with_1_rating": 18607,
+    "movies_with_lt_5_ratings": 40548,
+    "movies_with_lt_10_ratings": 52471,
+    "movies_with_lt_20_ratings": 61082,
+    "movies_with_ge_50_ratings": 16034,
+    "movies_with_ge_100_ratings": 12191,
+    "movies_with_ge_500_ratings": 6226,
+    "movies_with_ge_1000_ratings": 4397,
+    "ratings_per_movie_percentiles": {
+      "p0": 1.0,
+      "p5": 1.0,
+      "p10": 1.0,
+      "p25": 2.0,
+      "p50": 5.0,
+      "p75": 25.0,
+      "p90": 248.9,
+      "p95": 1080.0,
+      "p99": 9263.14,
+      "p100": 102929.0
+    },
+    "top_1pct_movies_rating_share_pct": 54.85,
+    "top_5pct_movies_rating_share_pct": 88.58,
+    "top_10pct_movies_rating_share_pct": 95.7,
+    "movies_mean_5_0_count": 1445,
+    "movies_mean_5_0_max_votes": 4,
+    "ts_min_utc": "1995-01-09T11:46:44+00:00",
+    "ts_max_utc": "2023-10-13T02:29:07+00:00",
+    "temporal_cutoffs_approx": {
+      "q70": {
+        "timestamp": 1476502376,
+        "utc": "2016-10-15"
+      },
+      "q80": {
+        "timestamp": 1538692767,
+        "utc": "2018-10-04"
+      },
+      "q85": {
+        "timestamp": 1573546958,
+        "utc": "2019-11-12"
+      },
+      "q90": {
+        "timestamp": 1604781731,
+        "utc": "2020-11-07"
+      }
+    },
+    "yearly_stats": {
+      "1995": {
+        "count": 4,
+        "mean_rating": 3.75
+      },
+      "1996": {
+        "count": 1571368,
+        "mean_rating": 3.5462
+      },
+      "1997": {
+        "count": 685388,
+        "mean_rating": 3.5888
+      },
+      "1998": {
+        "count": 301691,
+        "mean_rating": 3.514
+      },
+      "1999": {
+        "count": 1174629,
+        "mean_rating": 3.6167
+      },
+      "2000": {
+        "count": 1912322,
+        "mean_rating": 3.5765
+      },
+      "2001": {
+        "count": 1160098,
+        "mean_rating": 3.5335
+      },
+      "2002": {
+        "count": 849762,
+        "mean_rating": 3.4847
+      },
+      "2003": {
+        "count": 1011000,
+        "mean_rating": 3.4739
+      },
+      "2004": {
+        "count": 1139068,
+        "mean_rating": 3.4307
+      },
+      "2005": {
+        "count": 1752573,
+        "mean_rating": 3.434
+      },
+      "2006": {
+        "count": 1141704,
+        "mean_rating": 3.4657
+      },
+      "2007": {
+        "count": 1023813,
+        "mean_rating": 3.4705
+      },
+      "2008": {
+        "count": 1117071,
+        "mean_rating": 3.5408
+      },
+      "2009": {
+        "count": 890696,
+        "mean_rating": 3.5071
+      },
+      "2010": {
+        "count": 860073,
+        "mean_rating": 3.534
+      },
+      "2011": {
+        "count": 729301,
+        "mean_rating": 3.5622
+      },
+      "2012": {
+        "count": 695493,
+        "mean_rating": 3.609
+      },
+      "2013": {
+        "count": 563301,
+        "mean_rating": 3.6454
+      },
+      "2014": {
+        "count": 518537,
+        "mean_rating": 3.6116
+      },
+      "2015": {
+        "count": 1743866,
+        "mean_rating": 3.5593
+      },
+      "2016": {
+        "count": 1918739,
+        "mean_rating": 3.5364
+      },
+      "2017": {
+        "count": 1827953,
+        "mean_rating": 3.5484
+      },
+      "2018": {
+        "count": 1391057,
+        "mean_rating": 3.5707
+      },
+      "2019": {
+        "count": 1385467,
+        "mean_rating": 3.5789
+      },
+      "2020": {
+        "count": 1688159,
+        "mean_rating": 3.5988
+      },
+      "2021": {
+        "count": 1239912,
+        "mean_rating": 3.5828
+      },
+      "2022": {
+        "count": 913105,
+        "mean_rating": 3.4997
+      },
+      "2023": {
+        "count": 794054,
+        "mean_rating": 3.5695
+      }
+    }
+  },
+  "overlap": {
+    "total_movies": 87585,
+    "rated_and_tagged": 48170,
+    "rated_only": 36262,
+    "tagged_only": 3153,
+    "neither": 0
+  },
+  "runtime_seconds": 13.71
+}

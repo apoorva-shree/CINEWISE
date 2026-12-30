@@ -1,0 +1,18 @@
+# Keep raw dataset and local dev files out of Docker images
+data/raw/
+data/processed/train_ratings.parquet
+data/processed/val_ratings.parquet
+data/processed/test_ratings.parquet
+data/processed/train_csr.npz
+data/processed/val_csr.npz
+data/processed/test_csr.npz
+data/processed/tags_clean.parquet
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.git/
+.pytest_cache/
+.env
+notebooks/
+tests/

@@ -1,0 +1,447 @@
+{
+  "generated_at_utc": "2026-12-30T14:17:08.213139+00:00",
+  "total_runtime_seconds": 195.45,
+  "k": 10,
+  "relevance_threshold": 4.0,
+  "selected_hybrid_config": {
+    "w_cf": 0.85,
+    "w_content": 0.15,
+    "w_pop": 0.0,
+    "pop_signal": "count",
+    "content_conf_m": 500.0
+  },
+  "content_diagnosis_val": [
+    {
+      "model": "Content TF-IDF (Raw)",
+      "k": 10,
+      "n_eval_users": 1500,
+      "precision_at_k": 7e-05,
+      "recall_at_k": 0.00013,
+      "ndcg_at_k": 0.00023,
+      "catalog_coverage": 0.02695,
+      "unique_items_recommended": 2360,
+      "diversity_at_k": 0.14386,
+      "eval_seconds": 8.57,
+      "ms_per_user": 5.711,
+      "active_catalog_coverage": 0.03309
+    },
+    {
+      "model": "Content TF-IDF (Conf m=20)",
+      "k": 10,
+      "n_eval_users": 1500,
+      "precision_at_k": 0.01047,
+      "recall_at_k": 0.02519,
+      "ndcg_at_k": 0.01837,
+      "catalog_coverage": 0.0121,
+      "unique_items_recommended": 1060,
+      "diversity_at_k": 0.44016,
+      "eval_seconds": 7.79,
+      "ms_per_user": 5.194,
+      "active_catalog_coverage": 0.01486
+    },
+    {
+      "model": "Content TF-IDF (Conf m=100)",
+      "k": 10,
+      "n_eval_users": 1500,
+      "precision_at_k": 0.01853,
+      "recall_at_k": 0.03767,
+      "ndcg_at_k": 0.03217,
+      "catalog_coverage": 0.0121,
+      "unique_items_recommended": 1060,
+      "diversity_at_k": 0.55043,
+      "eval_seconds": 7.77,
+      "ms_per_user": 5.178,
+      "active_catalog_coverage": 0.01486
+    },
+    {
+      "model": "Content TF-IDF (Conf m=500)",
+      "k": 10,
+      "n_eval_users": 1500,
+      "precision_at_k": 0.02287,
+      "recall_at_k": 0.04413,
+      "ndcg_at_k": 0.0384,
+      "catalog_coverage": 0.00885,
+      "unique_items_recommended": 775,
+      "diversity_at_k": 0.57052,
+      "eval_seconds": 7.92,
+      "ms_per_user": 5.28,
+      "active_catalog_coverage": 0.01087
+    }
+  ],
+  "tuning_grid_val": [
+    {
+      "w_cf": 1.0,
+      "w_content": 0.0,
+      "w_pop": 0.0,
+      "pop_signal": "count",
+      "precision_at_k": 0.0592,
+      "recall_at_k": 0.10912,
+      "ndcg_at_k": 0.09622,
+      "catalog_coverage": 0.00693,
+      "unique_items_recommended": 607
+    },
+    {
+      "w_cf": 0.85,
+      "w_content": 0.15,
+      "w_pop": 0.0,
+      "pop_signal": "count",
+      "precision_at_k": 0.0612,
+      "recall_at_k": 0.11286,
+      "ndcg_at_k": 0.09989,
+      "catalog_coverage": 0.00738,
+      "unique_items_recommended": 646
+    },
+    {
+      "w_cf": 0.85,
+      "w_content": 0.05,
+      "w_pop": 0.1,
+      "pop_signal": "count",
+      "precision_at_k": 0.06,
+      "recall_at_k": 0.10858,
+      "ndcg_at_k": 0.09687,
+      "catalog_coverage": 0.00682,
+      "unique_items_recommended": 597
+    },
+    {
+      "w_cf": 0.8,
+      "w_content": 0.1,
+      "w_pop": 0.1,
+      "pop_signal": "count",
+      "precision_at_k": 0.06047,
+      "recall_at_k": 0.11066,
+      "ndcg_at_k": 0.09805,
+      "catalog_coverage": 0.00696,
+      "unique_items_recommended": 610
+    },
+    {
+      "w_cf": 0.75,
+      "w_content": 0.15,
+      "w_pop": 0.1,
+      "pop_signal": "count",
+      "precision_at_k": 0.06113,
+      "recall_at_k": 0.11208,
+      "ndcg_at_k": 0.09983,
+      "catalog_coverage": 0.00714,
+      "unique_items_recommended": 625
+    },
+    {
+      "w_cf": 0.7,
+      "w_content": 0.15,
+      "w_pop": 0.15,
+      "pop_signal": "count",
+      "precision_at_k": 0.06107,
+      "recall_at_k": 0.11143,
+      "ndcg_at_k": 0.09985,
+      "catalog_coverage": 0.00703,
+      "unique_items_recommended": 616
+    },
+    {
+      "w_cf": 0.7,
+      "w_content": 0.1,
+      "w_pop": 0.2,
+      "pop_signal": "count",
+      "precision_at_k": 0.05973,
+      "recall_at_k": 0.10953,
+      "ndcg_at_k": 0.09742,
+      "catalog_coverage": 0.00671,
+      "unique_items_recommended": 588
+    },
+    {
+      "w_cf": 0.6,
+      "w_content": 0.2,
+      "w_pop": 0.2,
+      "pop_signal": "count",
+      "precision_at_k": 0.06013,
+      "recall_at_k": 0.10932,
+      "ndcg_at_k": 0.0977,
+      "catalog_coverage": 0.00706,
+      "unique_items_recommended": 618
+    },
+    {
+      "w_cf": 0.55,
+      "w_content": 0.25,
+      "w_pop": 0.2,
+      "pop_signal": "count",
+      "precision_at_k": 0.06067,
+      "recall_at_k": 0.11071,
+      "ndcg_at_k": 0.09852,
+      "catalog_coverage": 0.00726,
+      "unique_items_recommended": 636
+    },
+    {
+      "w_cf": 0.85,
+      "w_content": 0.05,
+      "w_pop": 0.1,
+      "pop_signal": "blended",
+      "precision_at_k": 0.06007,
+      "recall_at_k": 0.10892,
+      "ndcg_at_k": 0.0972,
+      "catalog_coverage": 0.00688,
+      "unique_items_recommended": 603
+    },
+    {
+      "w_cf": 0.8,
+      "w_content": 0.1,
+      "w_pop": 0.1,
+      "pop_signal": "blended",
+      "precision_at_k": 0.0606,
+      "recall_at_k": 0.1106,
+      "ndcg_at_k": 0.09806,
+      "catalog_coverage": 0.00699,
+      "unique_items_recommended": 612
+    },
+    {
+      "w_cf": 0.75,
+      "w_content": 0.15,
+      "w_pop": 0.1,
+      "pop_signal": "blended",
+      "precision_at_k": 0.06113,
+      "recall_at_k": 0.11236,
+      "ndcg_at_k": 0.09978,
+      "catalog_coverage": 0.00716,
+      "unique_items_recommended": 627
+    },
+    {
+      "w_cf": 0.7,
+      "w_content": 0.15,
+      "w_pop": 0.15,
+      "pop_signal": "blended",
+      "precision_at_k": 0.061,
+      "recall_at_k": 0.11135,
+      "ndcg_at_k": 0.09956,
+      "catalog_coverage": 0.00701,
+      "unique_items_recommended": 614
+    },
+    {
+      "w_cf": 0.7,
+      "w_content": 0.1,
+      "w_pop": 0.2,
+      "pop_signal": "blended",
+      "precision_at_k": 0.05987,
+      "recall_at_k": 0.10954,
+      "ndcg_at_k": 0.09762,
+      "catalog_coverage": 0.00677,
+      "unique_items_recommended": 593
+    },
+    {
+      "w_cf": 0.6,
+      "w_content": 0.2,
+      "w_pop": 0.2,
+      "pop_signal": "blended",
+      "precision_at_k": 0.0606,
+      "recall_at_k": 0.11059,
+      "ndcg_at_k": 0.09835,
+      "catalog_coverage": 0.00711,
+      "unique_items_recommended": 623
+    },
+    {
+      "w_cf": 0.55,
+      "w_content": 0.25,
+      "w_pop": 0.2,
+      "pop_signal": "blended",
+      "precision_at_k": 0.06007,
+      "recall_at_k": 0.11057,
+      "ndcg_at_k": 0.09789,
+      "catalog_coverage": 0.00724,
+      "unique_items_recommended": 634
+    }
+  ],
+  "cold_start_validation": [
+    {
+      "model": "Cold-Start (0 ratings -> Popularity)",
+      "k": 10,
+      "n_eval_users": 1000,
+      "precision_at_k": 0.0315,
+      "recall_at_k": 0.05018,
+      "ndcg_at_k": 0.04881,
+      "catalog_coverage": 0.00123,
+      "unique_items_recommended": 108,
+      "diversity_at_k": 0.79549,
+      "eval_seconds": 1.86,
+      "ms_per_user": 1.857,
+      "active_catalog_coverage": 0.00151
+    },
+    {
+      "model": "Warm-Start (3 recent ratings -> Hybrid)",
+      "k": 10,
+      "n_eval_users": 1000,
+      "precision_at_k": 0.0274,
+      "recall_at_k": 0.05106,
+      "ndcg_at_k": 0.04657,
+      "catalog_coverage": 0.01521,
+      "unique_items_recommended": 1332,
+      "diversity_at_k": 0.66527,
+      "eval_seconds": 6.25,
+      "ms_per_user": 6.253,
+      "active_catalog_coverage": 0.01868
+    },
+    {
+      "model": "Full History (Hybrid)",
+      "k": 10,
+      "n_eval_users": 1000,
+      "precision_at_k": 0.0591,
+      "recall_at_k": 0.11009,
+      "ndcg_at_k": 0.09723,
+      "catalog_coverage": 0.00627,
+      "unique_items_recommended": 549,
+      "diversity_at_k": 0.80179,
+      "eval_seconds": 6.44,
+      "ms_per_user": 6.441,
+      "active_catalog_coverage": 0.0077
+    }
+  ],
+  "test_results": [
+    {
+      "model": "Popularity (Bayesian WR)",
+      "k": 10,
+      "n_eval_users": 5000,
+      "precision_at_k": 0.02112,
+      "recall_at_k": 0.03448,
+      "ndcg_at_k": 0.03349,
+      "catalog_coverage": 0.00087,
+      "unique_items_recommended": 76,
+      "diversity_at_k": 0.82438,
+      "eval_seconds": 4.98,
+      "ms_per_user": 0.996,
+      "active_catalog_coverage": 0.00107
+    },
+    {
+      "model": "Popularity (Most Rated)",
+      "k": 10,
+      "n_eval_users": 5000,
+      "precision_at_k": 0.03008,
+      "recall_at_k": 0.04951,
+      "ndcg_at_k": 0.04768,
+      "catalog_coverage": 0.00171,
+      "unique_items_recommended": 150,
+      "diversity_at_k": 0.79715,
+      "eval_seconds": 5.27,
+      "ms_per_user": 1.054,
+      "active_catalog_coverage": 0.0021
+    },
+    {
+      "model": "Content TF-IDF (Raw)",
+      "k": 10,
+      "n_eval_users": 5000,
+      "precision_at_k": 0.0,
+      "recall_at_k": 0.0,
+      "ndcg_at_k": 0.0,
+      "catalog_coverage": 0.04464,
+      "unique_items_recommended": 3910,
+      "diversity_at_k": 0.14575,
+      "eval_seconds": 26.08,
+      "ms_per_user": 5.215,
+      "active_catalog_coverage": 0.05482
+    },
+    {
+      "model": "Content TF-IDF (Conf-Gated)",
+      "k": 10,
+      "n_eval_users": 5000,
+      "precision_at_k": 0.01992,
+      "recall_at_k": 0.03446,
+      "ndcg_at_k": 0.03321,
+      "catalog_coverage": 0.01121,
+      "unique_items_recommended": 982,
+      "diversity_at_k": 0.57148,
+      "eval_seconds": 27.56,
+      "ms_per_user": 5.512,
+      "active_catalog_coverage": 0.01377
+    },
+    {
+      "model": "Item-Based CF",
+      "k": 10,
+      "n_eval_users": 5000,
+      "precision_at_k": 0.04944,
+      "recall_at_k": 0.08372,
+      "ndcg_at_k": 0.07947,
+      "catalog_coverage": 0.01007,
+      "unique_items_recommended": 882,
+      "diversity_at_k": 0.8136,
+      "eval_seconds": 6.39,
+      "ms_per_user": 1.278,
+      "active_catalog_coverage": 0.01237
+    },
+    {
+      "model": "Hybrid (CF+Content+Pop)",
+      "k": 10,
+      "n_eval_users": 5000,
+      "precision_at_k": 0.05104,
+      "recall_at_k": 0.08728,
+      "ndcg_at_k": 0.08182,
+      "catalog_coverage": 0.01037,
+      "unique_items_recommended": 908,
+      "diversity_at_k": 0.80256,
+      "eval_seconds": 36.16,
+      "ms_per_user": 7.232,
+      "active_catalog_coverage": 0.01273
+    }
+  ],
+  "qualitative_similar": {
+    "Toy Story (1995)": [
+      [
+        "Toy Story 2 (1999)",
+        0.9973
+      ],
+      [
+        "Star Wars: Episode IV - A New Hope (1977)",
+        0.5966
+      ],
+      [
+        "Back to the Future (1985)",
+        0.5579
+      ],
+      [
+        "Lion King, The (1994)",
+        0.5569
+      ],
+      [
+        "Aladdin (1992)",
+        0.5564
+      ]
+    ],
+    "Matrix, The (1999)": [
+      [
+        "Fight Club (1999)",
+        0.7
+      ],
+      [
+        "Lord of the Rings: The Fellowship of the Ring, The (2001)",
+        0.6794
+      ],
+      [
+        "Lord of the Rings: The Return of the King, The (2003)",
+        0.664
+      ],
+      [
+        "Star Wars: Episode V - The Empire Strikes Back (1980)",
+        0.6585
+      ],
+      [
+        "Lord of the Rings: The Two Towers, The (2002)",
+        0.65
+      ]
+    ],
+    "Pulp Fiction (1994)": [
+      [
+        "Silence of the Lambs, The (1991)",
+        0.7
+      ],
+      [
+        "Shawshank Redemption, The (1994)",
+        0.673
+      ],
+      [
+        "Usual Suspects, The (1995)",
+        0.6576
+      ],
+      [
+        "Seven (a.k.a. Se7en) (1995)",
+        0.6392
+      ],
+      [
+        "Reservoir Dogs (1992)",
+        0.6381
+      ]
+    ]
+  }
+}

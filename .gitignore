@@ -1,0 +1,38 @@
+# Raw & processed datasets (never commit MovieLens 32M)
+data/raw/
+data/processed/
+*.parquet
+*.npz
+*.npy
+
+# Trained model artifacts
+models/*.joblib
+models/*.pkl
+models/*.bin
+models/*.npz
+
+# Python & virtual environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment & secrets
+.env
+.env.local
+*.pem
+*.key
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
