@@ -1,156 +1,276 @@
-# CINEWISE — Hybrid Movie Recommendation Platform
+# CINEWISE — Movie Recommendation System
 
-An end-to-end, production-oriented movie recommendation platform powered by **MovieLens 32M**, combining **Item-Based Collaborative Filtering**, **confidence-gated TF-IDF Content Filtering**, and **Bayesian Popularity Baselines** behind a **FastAPI + PostgreSQL + SQLAlchemy + Streamlit** stack.
+A full-stack movie recommendation platform built using **MovieLens 32M**, combining collaborative filtering, content-based filtering, and popularity-based recommendations to deliver personalized movie suggestions.
 
----
+CINEWISE includes an offline ML training and evaluation pipeline, a FastAPI backend, and a Streamlit frontend.
 
-## Architecture
+## Features
 
-```mermaid
-flowchart LR
-    subgraph Offline["Offline ML Pipeline (MovieLens 32M)"]
-        Raw["Raw CSVs<br/>(32M ratings, 2M tags, 87.5K movies)"] --> Prep["build_dataset.py<br/>Per-user chronological split<br/>+ tag leakage removal"]
-        Prep --> Feat["TF-IDF Content Matrix<br/>(genres + tags + titles)"]
-        Prep --> CSR["Sparse CSR Matrices<br/>(train / val / test)"]
-        Feat --> Train["train_models.py &<br/>evaluate_hybrid.py"]
-        CSR --> Train
-        Train --> Artifacts["Compact Artifacts (~19 MB)<br/>item_cf.npz · content_neighbors.npz<br/>popularity_*.joblib · hybrid_config.json"]
-    end
-
-    subgraph Online["Online Serving Stack"]
-        UI["Streamlit Frontend<br/>(5 Dark-Cinematic Pages)"] -->|REST + JWT| API["FastAPI Backend<br/>(/api/v1)"]
-        API --> DB[("PostgreSQL<br/>users · movies · ratings<br/>watchlist · interactions")]
-        API --> Engine["HybridRecommender<br/>(Live preference updates,<br/>no retraining per rating)"]
-        Artifacts --> Engine
-    end
-```
-
-### Core Engineering Design
-- **Offline vs. Online Data Separation:** The 32M historical ratings live strictly in compact offline Parquet/CSR files (`data/processed/`). PostgreSQL stores application **users**, the **87,585-movie catalog**, live **ratings**, **watchlists**, and **interactions**.
-- **Memory-Bounded Sparse Math:** Avoids dense user–item (~68 GB) and item–item (~31 GB) matrices. Uses chunked matrix multiplication and stores only top-50 neighbors (`models/` totals **19.16 MB** on disk).
-- **Immediate Feedback Without Retraining:** New ratings, likes, and dislikes persist to PostgreSQL and immediately update the user's live hybrid scoring vector and dislike suppression. Full offline retraining is an explicit script (`scripts/retrain.py`).
-- **Grounded Explanations & Cold-Start Routing:** Every recommendation reports which strategy fired (`personalized_hybrid`, `warm_start_hybrid`, `cold_start_genre`, `cold_start_popularity`, `content_cold_item`) and factual evidence (seed movie, shared genres/tags, or vote statistics).
-
----
+- **Personalized Recommendations:** Combines item-based collaborative filtering with content-based recommendations.
+- **Hybrid Recommendation Engine:** Uses an 85% collaborative filtering and 15% confidence-gated content weighting strategy.
+- **Content-Based Filtering:** Uses TF-IDF representations of movie tags to identify similar movies.
+- **Popularity Baselines:** Includes Bayesian popularity and most-rated recommendation strategies.
+- **Live User Preferences:** Supports ratings, watchlists, and user interaction tracking.
+- **Recommendation Insights:** Provides visibility into recommendation behavior and model performance.
+- **REST API:** Backend endpoints for authentication, movies, recommendations, ratings, watchlists, and analytics.
 
 ## Tech Stack
 
-| Layer | Technologies |
-| --- | --- |
-| ML & Data | Python 3.12, NumPy, Pandas, SciPy (CSR), Scikit-learn (TF-IDF), PyArrow, Joblib |
-| Backend | FastAPI, Uvicorn, Pydantic v2, Pydantic Settings |
-| Database & Auth | PostgreSQL 16, SQLAlchemy 2.0, `psycopg3`, Argon2id (`pwdlib`), JWT (`pyjwt`) |
-| Frontend | Streamlit, Plotly, Requests (optional TMDB poster lookup with fallback) |
-| Testing & Infra | Pytest, FastAPI `TestClient`, Docker, Docker Compose |
+| Area | Technologies |
+|---|---|
+| Language | Python 3.12+ |
+| Data Processing | NumPy, Pandas, SciPy, PyArrow |
+| Machine Learning | Scikit-learn |
+| Model Persistence | Joblib |
+| Backend | FastAPI, Pydantic, Uvicorn |
+| Database | PostgreSQL, SQLAlchemy, Psycopg |
+| Authentication | JWT, Argon2 password hashing |
+| Frontend | Streamlit |
+| Testing | Pytest, HTTPX |
+| Visualization | Matplotlib, Plotly |
 
----
+## Recommendation Models
 
-## Dataset & Attribution
+CINEWISE implements and evaluates multiple recommendation strategies.
 
-Uses the **MovieLens 32M** dataset (GroupLens Research, generated Oct 13, 2023):
-- `32,000,204` ratings across `200,948` users and `84,432` rated movies (`0.1886%` density / `99.8114%` sparsity)
-- `87,585` total catalog movies (`3,153` tagged-only cold-start items with 0 ratings)
-- `2,000,072` tag applications (`51.53%` singletons; filtered with `min_df=5` and val/test `(user, movie)` leakage removal)
+### 1. Popularity-Based Filtering
 
-> **Citation:** F. Maxwell Harper and Joseph A. Konstan. 2015. *The MovieLens Datasets: History and Context.* ACM Transactions on Interactive Intelligent Systems (TiiS) 5, 4: 19:1–19:19. <https://doi.org/10.1145/2827872>
+Provides non-personalized recommendations using movie popularity.
 
-Raw dataset files are excluded from Git and Docker images.
+Includes:
+- Most Rated
+- Bayesian Weighted Rating
 
----
+### 2. Content-Based Filtering
 
-## Evaluation Methodology & Actual Results
+Uses TF-IDF vectorization on movie tags to represent movie content.
 
-- **Split:** Deterministic **per-user chronological split** (`80% train / 10% val / 10% test`), enforcing `max(train_ts) ≤ min(val_ts) ≤ min(test_ts)` per user with zero pair overlap.
-- **Leakage prevention:** Popularity stats, Item-CF similarities, and TF-IDF tags (with `371,035` held-out `(user, movie)` tag entries removed) fit strictly on **train**.
-- **Protocol:** **Full-catalog ranking** across all **87,585** movies (no sampled-negative shortcut). Hyperparameters tuned strictly on validation; final test metrics measured **once** with `train ∪ val` masked (`5,000` fixed-seed users, relevance `rating >= 4.0`).
+Cosine similarity identifies movies with similar tag profiles.
 
-### Held-Out Test Results (`K=10`)
+A confidence-gating mechanism prevents unreliable content recommendations from dominating the results.
 
-| Model | P@10 | R@10 | NDCG@10 | Coverage (Unique) | Diversity@10 | ms/user |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Popularity (Bayesian WR, `m=1000`) | 0.0211 | 0.0345 | 0.0335 | 0.0009 (76) | 0.8244 | 1.00 |
-| Popularity (Most Rated) | 0.0301 | 0.0495 | 0.0477 | 0.0017 (150) | 0.7972 | 1.05 |
-| Content TF-IDF (Raw) | 0.0000 | 0.0000 | 0.0000 | 0.0446 (3,910) | 0.1457 | 5.21 |
-| Content TF-IDF (Conf-Gated, `m=500`) | 0.0199 | 0.0345 | 0.0332 | 0.0112 (982) | 0.5715 | 5.51 |
-| Item-Based CF (Shrunk Cosine) | 0.0494 | 0.0837 | 0.0795 | 0.0101 (882) | 0.8136 | 1.28 |
-| **Hybrid (`0.85 CF + 0.15 Conf-Content`)** | **0.0510** | **0.0873** | **0.0818** | **0.0104 (908)** | **0.8026** | **7.23** |
+### 3. Item-Based Collaborative Filtering
 
-See [reports/eda_report.md](reports/eda_report.md) and [reports/model_comparison.md](reports/model_comparison.md) for plots, cold-start simulations, and the L2-norm content diagnostic.
+Uses user-item rating interactions to calculate movie similarities.
 
----
+The model uses a sparse interaction matrix and shrunk cosine similarity to reduce the influence of weakly supported similarities.
 
-## REST API Overview (`/api/v1`)
+### 4. Hybrid Recommendation System
 
-Interactive OpenAPI docs available at `http://localhost:8000/docs`.
+Combines collaborative and content-based recommendations.
 
-- **System:** `GET /health`
-- **Auth:** `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, `PUT /api/v1/auth/preferences`
-- **Movies:** `GET /api/v1/movies` (search/genre/year/votes/sort/pagination), `GET /api/v1/movies/genres`, `GET /api/v1/movies/{movie_id}`, `GET /api/v1/movies/{movie_id}/similar`
-- **Recommendations:** `GET /api/v1/recommendations/popular`, `GET /api/v1/recommendations/personalized`, `POST /api/v1/recommendations/feedback`
-- **Interactions:** `POST/GET/DELETE /api/v1/ratings`, `POST/GET/DELETE /api/v1/watchlist`, `GET /api/v1/history`
-- **Analytics:** `GET /api/v1/analytics/me`, `GET /api/v1/analytics/model-metrics`
+The current configuration uses:
 
----
+- 85% Item-Based Collaborative Filtering
+- 15% Confidence-Gated Content-Based Filtering
 
-## Running Locally (Without Docker)
+The hybrid system falls back to alternative recommendation strategies when personalized signals are insufficient.
 
-```bash
-# 1. Create Python 3.12 environment & install dependencies
-uv venv .venv --python 3.12
-uv pip install -r requirements.txt --python .venv/Scripts/python.exe
+## Dataset
 
-# 2. Configure environment
-cp .env.example .env
+CINEWISE uses the **MovieLens 32M dataset**.
 
-# 3. (Optional if artifacts already exist) Run ML pipeline
-.venv/Scripts/python.exe scripts/run_eda.py
-.venv/Scripts/python.exe scripts/build_dataset.py
-.venv/Scripts/python.exe scripts/train_models.py
-.venv/Scripts/python.exe scripts/evaluate_hybrid.py
+| Dataset statistic | Value |
+|---|---:|
+| Ratings | 32,000,204 |
+| Users | 200,948 |
+| Rated movies | 84,432 |
+| Total movie catalog | 87,585 |
+| Tags | 2,000,072 |
+| Catalog-only movies | 3,153 |
+| Matrix sparsity | 99.8114% |
 
-# 4. Run tests
-.venv/Scripts/pytest.exe -v
+The dataset is processed into sparse matrices and structured Parquet files to support efficient model training and evaluation.
 
-# 5. Seed DB (SQLite example for quick local run, or set DATABASE_URL to PostgreSQL)
-# Windows PowerShell:
-$env:DATABASE_URL="sqlite:///./data/cinewise_dev.db"
-.venv/Scripts/python.exe scripts/seed_db.py
+Dataset source: https://grouplens.org/datasets/movielens/32m/
 
-# 6. Start backend & frontend (two terminals)
-.venv/Scripts/uvicorn.exe app.backend.main:app --reload --port 8000
-.venv/Scripts/streamlit.exe run app/frontend/Home.py --server.port 8501
+## Model Evaluation
+
+Models are evaluated using a chronological per-user 80/10/10 train-validation-test split.
+
+Evaluation uses:
+- 5,000 held-out test users
+- Full-catalog ranking
+- Top-10 recommendations
+- Ratings of 4 or higher as relevant items
+- Validation-based model selection
+
+### Final Test Results
+
+| Model | Precision@10 | Recall@10 | NDCG@10 | Coverage |
+|---|---:|---:|---:|---:|
+| Bayesian Popularity | 0.0211 | 0.0345 | 0.0335 | 76 |
+| Most Rated | 0.0301 | 0.0495 | 0.0477 | 150 |
+| Confidence-Gated Content | 0.0199 | 0.0345 | 0.0332 | 982 |
+| Item-Based CF | 0.0494 | 0.0837 | 0.0795 | 882 |
+| **Hybrid** | **0.0510** | **0.0873** | **0.0818** | **908** |
+
+The hybrid model achieves the strongest Precision@10, Recall@10, and NDCG@10 among the evaluated models.
+
+*Coverage represents the number of distinct movies recommended across the evaluation users.*
+
+## Project Structure
+
+```text
+CINEWISE/
+│
+├── app/
+│   ├── backend/
+│   │   ├── main.py
+│   │   └── routes/
+│   │       ├── analytics.py
+│   │       ├── auth.py
+│   │       ├── interactions.py
+│   │       ├── movies.py
+│   │       └── recommendations.py
+│   │
+│   └── frontend/
+│       ├── client.py
+│       ├── Home.py
+│       └── pages/
+│           ├── 1_Discover_Movies.py
+│           ├── 2_Movie_Details.py
+│           ├── 3_Watchlist_and_Ratings.py
+│           └── 4_Recommendation_Insights.py
+│
+├── data/
+│   ├── raw/
+│   │   └── ml-32m/
+│   └── processed/
+│
+├── models/
+│   ├── item_cf.npz
+│   ├── content_neighbors.npz
+│   ├── popularity_count.joblib
+│   ├── popularity_wr.joblib
+│   └── hybrid_config.json
+│
+├── notebooks/
+│   └── 01_eda.ipynb
+│
+├── reports/
+│   ├── eda_report.md
+│   ├── model_comparison.md
+│   └── final_evaluation.json
+│
+├── scripts/
+│   ├── build_dataset.py
+│   ├── evaluate_hybrid.py
+│   ├── retrain.py
+│   ├── run_eda.py
+│   ├── seed_db.py
+│   └── train_models.py
+│
+├── src/
+│   └── cinewise/
+│       ├── auth.py
+│       ├── config.py
+│       ├── data.py
+│       ├── db.py
+│       ├── evaluation.py
+│       ├── features.py
+│       ├── personalization.py
+│       └── recommenders/
+│
+├── tests/
+│   ├── test_api.py
+│   ├── test_data_pipeline.py
+│   ├── test_hybrid.py
+│   └── test_recommenders.py
+│
+├── pyproject.toml
+└── requirements.txt
 ```
 
-## Running With Docker Compose
+## Getting Started
 
-Requires prebuilt `models/` and `data/processed/movies.parquet` + `data/processed/content/` (already generated by step 3 above).
+### 1. Clone the repository
 
 ```bash
-cp .env.example .env
-# Edit .env and set a strong POSTGRES_PASSWORD and JWT_SECRET_KEY
-docker compose up --build
+git clone <your-repository-url>
+cd CINEWISE
 ```
 
-- **Frontend:** `http://localhost:8501`
-- **Backend API & Docs:** `http://localhost:8000/docs`
-- **PostgreSQL:** `localhost:5432` (persisted in `postgres_data` Docker volume)
+### 2. Create a virtual environment
 
----
-
-## Explicit Retraining Workflow
-
-To rebuild offline artifacts on new/updated data:
 ```bash
-.venv/Scripts/python.exe scripts/retrain.py
-# Or reuse existing data/processed/ splits:
-.venv/Scripts/python.exe scripts/retrain.py --skip-preprocess
+python -m venv .venv
 ```
 
----
+Activate it:
 
-## Known Limitations & Future Improvements
+**Windows PowerShell**
+```powershell
+.venv\Scripts\Activate.ps1
+```
 
-- **Item-CF cold items:** `16,260` movies have no train ratings and `Item-CF` indexes `19,574` movies with `≥20` ratings; cold items fall back to TF-IDF content similarity.
-- **Matrix factorization deferred:** `TruncatedSVD` / `ALS` were intentionally skipped per scope simplicity; exploring lightweight implicit ALS is a natural next benchmark if higher recall on sparse users is needed.
-- **Tag timestamp snapshot:** Tags were filtered per held-out `(user, movie)` pair; production retraining should snapshot all external metadata at a strict global cutoff.
-- **Auth scope:** Standard stateless JWT tokens (no server-side revocation blacklist/refresh-token rotation).
+### 3. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Configure environment variables
+
+Create a `.env` file using the environment variable names expected by the application.
+
+Configure your database connection and authentication secrets before starting the backend.
+
+### 5. Start the backend
+
+```bash
+uvicorn app.backend.main:app --reload
+```
+
+API documentation:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+### 6. Start the frontend
+
+In a separate terminal:
+
+```bash
+streamlit run app/frontend/Home.py
+```
+
+*The database must be configured and initialized before using database-backed features.*
+
+## Training and Evaluation
+
+To rebuild the processed dataset:
+
+```bash
+python scripts/build_dataset.py
+```
+
+To train the recommendation models:
+
+```bash
+python scripts/train_models.py
+```
+
+To evaluate the hybrid model:
+
+```bash
+python scripts/evaluate_hybrid.py
+```
+
+These commands assume the MovieLens data is available in the expected raw-data directory.
+
+## Current Limitations and Future Scope
+
+- Improve recommendations for users with very few ratings.
+- Improve recommendations for catalog-only and newly added movies.
+- Explore matrix factorization approaches such as ALS.
+- Improve recommendation explanations and personalization.
+- Add production deployment, monitoring, and model versioning.
+- Improve authentication lifecycle management, including token revocation and refresh-token rotation.
+
+## Project Objective
+
+CINEWISE explores how different recommendation algorithms can be combined into a practical, full-stack application.
+
+The project focuses on building, evaluating, and integrating recommendation models rather than relying on a single recommendation algorithm.
