@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+from collections import Counter
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from cinewise.auth import get_current_user
 from cinewise.db import Interaction, Movie, User, get_db
-from cinewise.personalization import build_user_history, parse_preferred_genres
+from cinewise.personalization import build_user_history, parse_preferred_genres, serialize_preferred_genres
 from cinewise.schemas import (
     ExplanationOut,
     FeedbackRequest,
+    OnboardingRequest,
     RecommendationItem,
     RecommendationResponse,
     SignalBreakdown,
@@ -131,6 +134,63 @@ def get_personalized_recommendations(
         strategy=strategy,
         total_ratings_used=len(items_idx),
         items=out,
+    )
+
+
+@router.post("/onboarding", response_model=RecommendationResponse, status_code=status.HTTP_201_CREATED)
+def submit_onboarding(
+    payload: OnboardingRequest,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> RecommendationResponse:
+    """Save a new user's liked seed movies (5-10 recommended) and return instant recs."""
+    unique_ids = list(dict.fromkeys(payload.movie_ids))
+    movies = db.execute(select(Movie).where(Movie.movie_id.in_(unique_ids))).scalars().all()
+    if not movies:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="None of the selected movie IDs were found.",
+        )
+
+    existing_likes = set(
+        db.execute(
+            select(Interaction.movie_id).where(
+                Interaction.user_id == current_user.id,
+                Interaction.movie_id.in_([m.movie_id for m in movies]),
+                Interaction.event_type == "like",
+            )
+        ).scalars().all()
+    )
+
+    genre_counter: Counter[str] = Counter()
+    for m in movies:
+        if m.genres:
+            for g in m.genres.split("|"):
+                if g.strip():
+                    genre_counter[g.strip()] += 1
+        if m.movie_id not in existing_likes:
+            db.add(
+                Interaction(
+                    user_id=current_user.id,
+                    movie_id=m.movie_id,
+                    event_type="like",
+                    value=1.0,
+                )
+            )
+
+    # Seed preferred_genres from top genres of selected onboarding movies if unset
+    if not parse_preferred_genres(current_user.preferred_genres) and genre_counter:
+        top_genres = [g for g, _ in genre_counter.most_common(4)]
+        current_user.preferred_genres = serialize_preferred_genres(top_genres)
+        db.add(current_user)
+
+    db.commit()
+    return get_personalized_recommendations(
+        request=request,
+        k=payload.k,
+        current_user=current_user,
+        db=db,
     )
 
 

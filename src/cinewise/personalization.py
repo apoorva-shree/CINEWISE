@@ -53,7 +53,10 @@ def build_user_history(
         if fb == "like" and m not in rated_map:
             rated_map[m] = 4.5
 
-    # Remove explicitly disliked movies from positive history if not positively re-rated
+    # Exclude explicitly disliked movies from positive history seeds as well
+    for m in disliked:
+        rated_map.pop(m, None)
+
     items = np.array(list(rated_map.keys()), dtype=np.int32)
     ratings = np.array(list(rated_map.values()), dtype=np.float32)
     disliked_arr = np.array(sorted(disliked), dtype=np.int32)

@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 # --- Auth & User ---
@@ -82,6 +82,7 @@ class SignalBreakdown(BaseModel):
     cf: float
     content: float
     popularity: float
+    svd: float | None = None
 
 
 class ExplanationOut(BaseModel):
@@ -110,6 +111,11 @@ class FeedbackRequest(BaseModel):
     action: Literal["like", "dislike"]
 
 
+class OnboardingRequest(BaseModel):
+    movie_ids: list[int] = Field(min_length=1, max_length=20)
+    k: int = Field(default=15, ge=1, le=50)
+
+
 # --- Interactions ---
 class RatingRequest(BaseModel):
     movie_id: int = Field(gt=0)
@@ -129,8 +135,14 @@ class RatingOut(BaseModel):
     updated_at: datetime
 
 
+class WatchlistUpdate(BaseModel):
+    watched: bool
+
+
 class WatchlistOut(BaseModel):
     movie: MovieSummary
+    watched: bool = False
+    watched_at: datetime | None = None
     added_at: datetime
 
 

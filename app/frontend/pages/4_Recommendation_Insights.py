@@ -59,9 +59,11 @@ if not ok_m:
     st.stop()
 
 cfg = metrics["selected_hybrid_config"]
+mode_txt = "Adaptive Tiered" if cfg.get("adaptive_mode") else "Fixed Weights"
+svd_txt = f" · **SVD = {cfg.get('w_svd', 0.0)}**" if cfg.get("w_svd", 0.0) > 0 else ""
 st.caption(
-    f"Selected Hybrid Weights (tuned on validation): "
-    f"**CF = {cfg['w_cf']}** · **Confidence-Gated Content = {cfg['w_content']}** (`m={cfg['content_conf_m']:.0f}`) · **Pop = {cfg['w_pop']}**"
+    f"Selected Hybrid Mode: **{mode_txt}** · "
+    f"**CF = {cfg['w_cf']}** · **Confidence-Gated Content = {cfg['w_content']}** (`m={cfg['content_conf_m']:.0f}`){svd_txt} · **Pop = {cfg['w_pop']}**"
 )
 
 test_rows = metrics["test_results"]
@@ -72,6 +74,8 @@ tdf = pd.DataFrame(
             "Precision@10": r["precision_at_k"],
             "Recall@10": r["recall_at_k"],
             "NDCG@10": r["ndcg_at_k"],
+            "Hit Rate@10": r.get("hit_rate_at_k"),
+            "Novelty@10": r.get("novelty_at_k"),
             "Catalog Coverage": r["catalog_coverage"],
             "Unique Items": r["unique_items_recommended"],
             "Diversity@10": r["diversity_at_k"],
@@ -93,8 +97,47 @@ with mc2:
     fig.update_layout(xaxis_tickangle=-25, yaxis_tickformat=".2%", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(20,24,33,1)")
     st.plotly_chart(fig, use_container_width=True)
 
-with st.expander("Cold-Start Simulation (Validation Set)"):
-    cs_df = pd.DataFrame(metrics["cold_start_validation"])[
-        ["model", "precision_at_k", "recall_at_k", "ndcg_at_k", "catalog_coverage", "diversity_at_k"]
-    ]
-    st.dataframe(cs_df, use_container_width=True, hide_index=True)
+paired = metrics.get("paired_bootstrap_tests")
+if paired:
+    with st.expander("Statistical Significance (Paired Bootstrap Tests)"):
+        rows_p = []
+        for comp, d in paired.items():
+            for metric_name, vals in d.items():
+                rows_p.append(
+                    {
+                        "Comparison": comp,
+                        "Metric": metric_name,
+                        "Mean Diff": vals["mean_diff"],
+                        "95% CI Low": vals["ci_low"],
+                        "95% CI High": vals["ci_high"],
+                        "p-value": vals["p_value"],
+                        "Win Rate (B)": vals["win_rate_b"],
+                    }
+                )
+        st.dataframe(pd.DataFrame(rows_p), use_container_width=True, hide_index=True)
+
+with st.expander("Activity-Tier Breakdown (Low / Moderate / High History)"):
+    tier_rows = []
+    for r in test_rows:
+        for tier_label, vals in r.get("by_activity", {}).items():
+            if vals.get("n_users", 0) > 0:
+                tier_rows.append(
+                    {
+                        "Model": r["model"],
+                        "Activity Tier": tier_label,
+                        "Users": vals["n_users"],
+                        "P@10": vals["precision_at_k"],
+                        "NDCG@10": vals["ndcg_at_k"],
+                        "Hit Rate@10": vals["hit_rate_at_k"],
+                        "Novelty@10": vals["novelty_at_k"],
+                    }
+                )
+    if tier_rows:
+        st.dataframe(pd.DataFrame(tier_rows), use_container_width=True, hide_index=True)
+
+if metrics.get("cold_start_validation"):
+    with st.expander("Cold-Start Simulation (Validation Set)"):
+        cs_df = pd.DataFrame(metrics["cold_start_validation"])[
+            ["model", "precision_at_k", "recall_at_k", "ndcg_at_k", "catalog_coverage", "diversity_at_k"]
+        ]
+        st.dataframe(cs_df, use_container_width=True, hide_index=True)

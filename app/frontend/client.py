@@ -157,6 +157,7 @@ def fetch_tmdb_poster(tmdb_id: str | None) -> str | None:
 def strategy_label(strategy: str) -> str:
     return {
         "personalized_hybrid": "Personalized Hybrid",
+        "adaptive_hybrid": "Adaptive Hybrid",
         "warm_start_hybrid": "Warm-Start Hybrid",
         "cold_start_genre": "Genre Onboarding",
         "cold_start_popularity": "Popular Fallback",
@@ -179,9 +180,15 @@ def render_movie_card(movie: dict[str, Any], explanation: dict[str, Any] | None 
         reason = explanation.get("reason", "")
         sig_html = ""
         if signals:
+            svd_badge = (
+                f'<span class="cw-badge cw-badge-gold">SVD {signals["svd"]:.2f}</span>'
+                if signals.get("svd")
+                else ""
+            )
             sig_html = (
                 f' <span class="cw-badge cw-badge-blue">CF {signals.get("cf", 0):.2f}</span>'
                 f'<span class="cw-badge cw-badge-gold">Content {signals.get("content", 0):.2f}</span>'
+                f'{svd_badge}'
                 f'<span class="cw-badge">Pop {signals.get("popularity", 0):.2f}</span>'
             )
         reason_html = (

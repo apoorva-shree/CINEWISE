@@ -119,7 +119,7 @@ def test_health_and_model_metrics(client: TestClient) -> None:
 
     m = client.get("/api/v1/analytics/model-metrics")
     assert m.status_code == 200
-    assert len(m.json()["test_results"]) == 6
+    assert len(m.json()["test_results"]) >= 6
 
 
 def test_movies_search_filter_and_cold_item_similar(client: TestClient) -> None:

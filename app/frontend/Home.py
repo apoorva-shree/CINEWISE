@@ -57,11 +57,30 @@ if user:
         f"(updates immediately on new ratings or feedback — no full retraining needed)."
     )
 
-    if data["total_ratings_used"] == 0:
-        st.info(
-            "You haven't rated any movies yet — showing cold-start picks based on your selected genres and acclaim. "
-            "Rate a few movies below or in **Discover Movies** to unlock personalized Hybrid recommendations!"
-        )
+    if data["total_ratings_used"] < 5:
+        with st.expander("✨ Quick Onboarding — Pick 5–10 movies you love to personalize faster", expanded=(data["total_ratings_used"] == 0)):
+            st.caption("Select movies you've enjoyed. We'll build your initial taste profile immediately using genres, tags, and collaborative signals.")
+            ok_pop, pop_pool = api_request("GET", "/api/v1/recommendations/popular", params={"k": 40, "strategy": "count"})
+            if ok_pop and pop_pool:
+                options_map = {item["movie"]["title"]: item["movie"]["movie_id"] for item in pop_pool}
+                picked_titles = st.multiselect(
+                    "Pick 5–10 favorites",
+                    options=list(options_map.keys()),
+                    max_selections=10,
+                    key="onboarding_movies",
+                )
+                if st.button("Build My Taste Profile", type="primary", disabled=(len(picked_titles) == 0)):
+                    selected_ids = [options_map[t] for t in picked_titles]
+                    ok_ob, _ = api_request(
+                        "POST",
+                        "/api/v1/recommendations/onboarding",
+                        json_body={"movie_ids": selected_ids, "k": top_k},
+                    )
+                    if ok_ob:
+                        st.toast(f"Saved {len(selected_ids)} favorites — refreshing recommendations!", icon="🎬")
+                        st.rerun()
+                    else:
+                        st.error("Could not save onboarding selections.")
 
     for item in data["items"]:
         movie = item["movie"]

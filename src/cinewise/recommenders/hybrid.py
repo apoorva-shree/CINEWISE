@@ -13,8 +13,15 @@ import pandas as pd
 from cinewise.recommenders.content import ContentBasedRecommender
 from cinewise.recommenders.item_cf import ItemCFRecommender
 from cinewise.recommenders.popularity import PopularityRecommender
+from cinewise.recommenders.svd import TruncatedSVDRecommender
 
 logger = logging.getLogger(__name__)
+
+DEFAULT_ADAPTIVE_TIERS: list[dict[str, float]] = [
+    {"max_ratings": 20, "w_cf": 0.55, "w_content": 0.35, "w_pop": 0.10, "w_svd": 0.0},
+    {"max_ratings": 80, "w_cf": 0.75, "w_content": 0.25, "w_pop": 0.0, "w_svd": 0.0},
+    {"max_ratings": 1_000_000, "w_cf": 0.90, "w_content": 0.10, "w_pop": 0.0, "w_svd": 0.0},
+]
 
 
 def _max_normalize(scores: np.ndarray) -> np.ndarray:
@@ -57,25 +64,33 @@ class HybridRecommender:
         w_cf: float = 0.70,
         w_content: float = 0.10,
         w_pop: float = 0.20,
+        w_svd: float = 0.0,
         pop_signal: str = "count",
         content_conf_m: float = 50.0,
         warm_start_threshold: int = 5,
         sim_w_cf: float = 0.70,
         sim_w_content: float = 0.30,
+        adaptive_mode: bool = False,
+        adaptive_tiers: list[dict[str, float]] | None = None,
+        svd_model: TruncatedSVDRecommender | None = None,
     ) -> None:
         self.pop_wr = pop_wr
         self.pop_count = pop_count
         self.content_model = content_model
         self.item_cf = item_cf
+        self.svd_model = svd_model
 
         self.w_cf = float(w_cf)
         self.w_content = float(w_content)
         self.w_pop = float(w_pop)
+        self.w_svd = float(w_svd)
         self.pop_signal = pop_signal
         self.content_conf_m = float(content_conf_m)
         self.warm_start_threshold = int(warm_start_threshold)
         self.sim_w_cf = float(sim_w_cf)
         self.sim_w_content = float(sim_w_content)
+        self.adaptive_mode = bool(adaptive_mode)
+        self.adaptive_tiers: list[dict[str, float]] = list(adaptive_tiers) if adaptive_tiers else []
 
         # Compact metadata lookups aligned to m_idx
         movies_sorted = movies_df.sort_values("m_idx").reset_index(drop=True)
@@ -128,6 +143,79 @@ class HybridRecommender:
             conf = self.counts_ / (self.counts_ + float(conf_m))
         return (raw * conf).astype(np.float32)
 
+    def resolve_weights(
+        self,
+        n_hist: int,
+        w_cf: float | None = None,
+        w_content: float | None = None,
+        w_pop: float | None = None,
+        w_svd: float | None = None,
+        adaptive: bool | None = None,
+    ) -> tuple[float, float, float, float]:
+        """Resolve `(w_cf, w_content, w_pop, w_svd)` for a user's history size."""
+        if w_cf is not None or w_content is not None or w_pop is not None or w_svd is not None:
+            return (
+                float(self.w_cf if w_cf is None else w_cf),
+                float(self.w_content if w_content is None else w_content),
+                float(self.w_pop if w_pop is None else w_pop),
+                float(self.w_svd if w_svd is None else w_svd),
+            )
+
+        if n_hist < self.warm_start_threshold:
+            return 0.25, 0.35, 0.40, 0.0
+
+        use_adaptive = self.adaptive_mode if adaptive is None else bool(adaptive)
+        if use_adaptive and self.adaptive_tiers:
+            for tier in self.adaptive_tiers:
+                if n_hist <= int(tier.get("max_ratings", 1_000_000)):
+                    return (
+                        float(tier.get("w_cf", self.w_cf)),
+                        float(tier.get("w_content", self.w_content)),
+                        float(tier.get("w_pop", self.w_pop)),
+                        float(tier.get("w_svd", 0.0)),
+                    )
+
+        return self.w_cf, self.w_content, self.w_pop, self.w_svd
+
+    def _blend_signals(
+        self,
+        cf_norm: np.ndarray | None,
+        ct_norm: np.ndarray | None,
+        svd_norm: np.ndarray | None,
+        pop: np.ndarray,
+        eff_cf: float,
+        eff_content: float,
+        eff_pop: float,
+        eff_svd: float,
+        disliked_indices: np.ndarray | None = None,
+    ) -> np.ndarray:
+        # If CF returned no signal (e.g., user rated only cold-start items), redistribute weight
+        if eff_cf > 0 and (cf_norm is None or float(cf_norm.max()) <= 0):
+            eff_content += eff_cf * 0.6
+            eff_pop += eff_cf * 0.4
+            eff_cf = 0.0
+        if eff_svd > 0 and (svd_norm is None or float(svd_norm.max()) <= 0):
+            eff_cf += eff_svd * 0.7 if cf_norm is not None else 0.0
+            eff_content += eff_svd * 0.3 if cf_norm is not None else eff_svd
+            eff_svd = 0.0
+
+        scores = np.zeros(self.n_movies, dtype=np.float32)
+        if eff_cf > 0 and cf_norm is not None:
+            scores += eff_cf * cf_norm
+        if eff_content > 0 and ct_norm is not None:
+            scores += eff_content * ct_norm
+        if eff_svd > 0 and svd_norm is not None:
+            scores += eff_svd * svd_norm
+        if eff_pop > 0:
+            scores += eff_pop * pop
+
+        if disliked_indices is not None and len(disliked_indices) > 0:
+            neg_vec = np.ones(len(disliked_indices), dtype=np.float32) * 4.5
+            neg_content = self.score_content_gated(disliked_indices, neg_vec)
+            scores = scores - 0.15 * _max_normalize(neg_content)
+            scores[disliked_indices] = -np.inf
+        return scores.astype(np.float32)
+
     def score_user_items(
         self,
         item_indices: np.ndarray,
@@ -135,9 +223,11 @@ class HybridRecommender:
         w_cf: float | None = None,
         w_content: float | None = None,
         w_pop: float | None = None,
+        w_svd: float | None = None,
         pop_prior: np.ndarray | None = None,
         disliked_indices: np.ndarray | None = None,
         preferred_genres: list[str] | None = None,
+        adaptive: bool | None = None,
     ) -> np.ndarray:
         """Fast full-catalog hybrid scoring (used both for evaluation & serving)."""
         pop = self.pop_prior_ if pop_prior is None else pop_prior
@@ -156,36 +246,27 @@ class HybridRecommender:
                     scores = scores * boost
             return scores
 
-        # Case 2: Warm-start user (few ratings) vs full personalized user
-        if w_cf is None or w_content is None or w_pop is None:
-            if n_hist < self.warm_start_threshold:
-                eff_cf, eff_content, eff_pop = 0.25, 0.35, 0.40
-            else:
-                eff_cf, eff_content, eff_pop = self.w_cf, self.w_content, self.w_pop
-        else:
-            eff_cf, eff_content, eff_pop = float(w_cf), float(w_content), float(w_pop)
+        eff_cf, eff_content, eff_pop, eff_svd = self.resolve_weights(
+            n_hist, w_cf=w_cf, w_content=w_content, w_pop=w_pop, w_svd=w_svd, adaptive=adaptive
+        )
+        if self.svd_model is None:
+            eff_svd = 0.0
 
-        cf_norm = _max_normalize(self.item_cf.score_user_items(item_indices, ratings)) if eff_cf > 0 else 0.0
-        ct_norm = _max_normalize(self.score_content_gated(item_indices, ratings)) if eff_content > 0 else 0.0
+        cf_norm = _max_normalize(self.item_cf.score_user_items(item_indices, ratings)) if eff_cf > 0 else None
+        ct_norm = _max_normalize(self.score_content_gated(item_indices, ratings)) if eff_content > 0 else None
+        svd_norm = _max_normalize(self.svd_model.score_user_items(item_indices, ratings)) if (eff_svd > 0 and self.svd_model is not None) else None
 
-        # If CF returned no signal (e.g., user rated only cold-start items), shift weight to content+pop
-        if eff_cf > 0 and isinstance(cf_norm, np.ndarray) and float(cf_norm.max()) <= 0:
-            eff_content = eff_content + eff_cf * 0.6
-            eff_pop = eff_pop + eff_cf * 0.4
-            eff_cf = 0.0
-
-        scores = eff_cf * cf_norm + eff_content * ct_norm + eff_pop * pop
-        if not isinstance(scores, np.ndarray):
-            scores = pop.copy()
-
-        # Soft penalty on neighbors of explicitly disliked movies (instant feedback)
-        if disliked_indices is not None and len(disliked_indices) > 0:
-            neg_vec = np.ones(len(disliked_indices), dtype=np.float32) * 4.5
-            neg_content = self.score_content_gated(disliked_indices, neg_vec)
-            scores = scores - 0.15 * _max_normalize(neg_content)
-            scores[disliked_indices] = -np.inf
-
-        return scores.astype(np.float32)
+        return self._blend_signals(
+            cf_norm=cf_norm,
+            ct_norm=ct_norm,
+            svd_norm=svd_norm,
+            pop=pop,
+            eff_cf=eff_cf,
+            eff_content=eff_content,
+            eff_pop=eff_pop,
+            eff_svd=eff_svd,
+            disliked_indices=disliked_indices,
+        )
 
     def _build_user_explanation(
         self,
@@ -196,8 +277,9 @@ class HybridRecommender:
         content_val: float,
         strategy: str,
         preferred_genres: list[str] | None = None,
+        svd_val: float = 0.0,
     ) -> dict[str, Any]:
-        """Construct a strictly factual explanation from model signals."""
+        """Construct a strictly factual explanation from actual model signals."""
         seed_info = None
         shared_genres: list[str] = []
         shared_tags: list[str] = []
@@ -206,11 +288,11 @@ class HybridRecommender:
         if strategy == "cold_start_genre" and preferred_genres:
             matched = sorted(set(preferred_genres) & self._genre_sets[target_idx])
             if matched:
-                reason = f"Popular highly rated pick in {', '.join(matched)}"
+                reason = f"Matches your interest in {', '.join(matched)} ({int(self.counts_[target_idx]):,} ratings, {float(self.means_[target_idx]):.1f}★ avg)"
                 shared_genres = matched
             else:
                 reason = (
-                    f"Top-rated favorite ({int(self.counts_[target_idx]):,} ratings, "
+                    f"Popular acclaimed pick ({int(self.counts_[target_idx]):,} ratings, "
                     f"{float(self.means_[target_idx]):.1f}★ avg)"
                 )
         elif strategy == "cold_start_popularity" or len(item_indices) == 0:
@@ -221,7 +303,7 @@ class HybridRecommender:
         else:
             # Prefer Item-CF seed explanation when collaborative signal contributed meaningfully
             seeds = self.item_cf.find_top_seed_movies(item_indices, ratings, target_idx, max_seeds=1)
-            if seeds and cf_val > 0.05:
+            if seeds and cf_val > 0.05 and cf_val >= content_val * 0.6:
                 seed_idx, _ = seeds[0]
                 pos = np.flatnonzero(item_indices == seed_idx)
                 seed_rating = float(ratings[pos[0]]) if len(pos) > 0 else 0.0
@@ -239,9 +321,11 @@ class HybridRecommender:
                 )
                 shared_genres = ov["shared_genres"]
                 shared_tags = ov["shared_tags"]
-                reason = f"Because you rated '{self.titles[seed_idx]}' {seed_rating:.1f}★"
+                reason = f"Because you liked '{self.titles[seed_idx]}' ({seed_rating:.1f}★) — users with similar rating patterns enjoyed this"
                 if shared_genres:
-                    reason += f" · Shared: {', '.join(shared_genres[:2])}"
+                    reason += f" · Genres: {', '.join(shared_genres[:2])}"
+                if shared_tags:
+                    reason += f" · Tags: {', '.join(shared_tags[:2])}"
             elif content_val > 0.05:
                 # Find the user's highest-rated movie with strongest genre/tag overlap
                 pos_order = np.argsort(-ratings)[:10]
@@ -279,12 +363,14 @@ class HybridRecommender:
                         parts.append(f"genres ({', '.join(shared_genres[:2])})")
                     if shared_tags:
                         parts.append(f"tags ({', '.join(shared_tags[:2])})")
-                    reason = f"Matches your taste in {' & '.join(parts)} like '{self.titles[si]}'"
+                    reason = f"Similar {' & '.join(parts)} to '{self.titles[si]}'"
                 else:
                     reason = (
                         f"Popular highly rated pick ({int(self.counts_[target_idx]):,} ratings, "
                         f"{float(self.means_[target_idx]):.1f}★ avg)"
                     )
+            elif svd_val > 0.10:
+                reason = "Matches latent viewing patterns learned from movies you rated"
             else:
                 reason = (
                     f"Popular acclaimed pick ({int(self.counts_[target_idx]):,} ratings, "
@@ -308,32 +394,50 @@ class HybridRecommender:
         disliked_indices: np.ndarray | None = None,
         preferred_genres: list[str] | None = None,
     ) -> list[dict[str, Any]]:
-        """Generate top-K explained personalized recommendations for a user."""
+        """Generate top-K explained personalized recommendations (single-pass scoring)."""
         n_hist = len(item_indices)
         if n_hist == 0:
             strategy = "cold_start_genre" if preferred_genres else "cold_start_popularity"
-        elif n_hist < self.warm_start_threshold:
-            strategy = "warm_start_hybrid"
+            cf_norm = np.zeros(self.n_movies, dtype=np.float32)
+            ct_norm = np.zeros(self.n_movies, dtype=np.float32)
+            svd_norm = np.zeros(self.n_movies, dtype=np.float32)
+            scores = self.score_user_items(
+                item_indices=item_indices,
+                ratings=ratings,
+                disliked_indices=disliked_indices,
+                preferred_genres=preferred_genres,
+            )
         else:
-            strategy = "personalized_hybrid"
+            if n_hist < self.warm_start_threshold:
+                strategy = "warm_start_hybrid"
+            elif self.adaptive_mode and self.adaptive_tiers:
+                strategy = "adaptive_hybrid"
+            else:
+                strategy = "personalized_hybrid"
 
-        cf_norm = (
-            _max_normalize(self.item_cf.score_user_items(item_indices, ratings))
-            if n_hist > 0
-            else np.zeros(self.n_movies, dtype=np.float32)
-        )
-        ct_norm = (
-            _max_normalize(self.score_content_gated(item_indices, ratings))
-            if n_hist > 0
-            else np.zeros(self.n_movies, dtype=np.float32)
-        )
+            eff_cf, eff_content, eff_pop, eff_svd = self.resolve_weights(n_hist)
+            if self.svd_model is None:
+                eff_svd = 0.0
 
-        scores = self.score_user_items(
-            item_indices=item_indices,
-            ratings=ratings,
-            disliked_indices=disliked_indices,
-            preferred_genres=preferred_genres,
-        )
+            # Compute each active signal ONCE (fixes duplicate scoring overhead)
+            cf_norm = _max_normalize(self.item_cf.score_user_items(item_indices, ratings))
+            ct_norm = _max_normalize(self.score_content_gated(item_indices, ratings))
+            svd_norm = (
+                _max_normalize(self.svd_model.score_user_items(item_indices, ratings))
+                if (eff_svd > 0 and self.svd_model is not None)
+                else np.zeros(self.n_movies, dtype=np.float32)
+            )
+            scores = self._blend_signals(
+                cf_norm=cf_norm,
+                ct_norm=ct_norm,
+                svd_norm=svd_norm,
+                pop=self.pop_prior_,
+                eff_cf=eff_cf,
+                eff_content=eff_content,
+                eff_pop=eff_pop,
+                eff_svd=eff_svd,
+                disliked_indices=disliked_indices,
+            )
 
         # Mask already rated/excluded items
         if len(item_indices) > 0:
@@ -354,6 +458,7 @@ class HybridRecommender:
                 continue
             cf_v = float(cf_norm[ii])
             ct_v = float(ct_norm[ii])
+            svd_v = float(svd_norm[ii])
             pop_v = float(self.pop_prior_[ii])
             explanation = self._build_user_explanation(
                 target_idx=ii,
@@ -361,20 +466,24 @@ class HybridRecommender:
                 ratings=ratings,
                 cf_val=cf_v,
                 content_val=ct_v,
+                svd_val=svd_v,
                 strategy=strategy,
                 preferred_genres=preferred_genres,
             )
+            breakdown: dict[str, float] = {
+                "cf": round(cf_v, 4),
+                "content": round(ct_v, 4),
+                "popularity": round(pop_v, 4),
+            }
+            if svd_v > 0:
+                breakdown["svd"] = round(svd_v, 4)
             results.append(
                 {
                     "m_idx": ii,
                     "movieId": int(self.movie_ids[ii]),
                     "title": self.titles[ii],
                     "score": round(float(scores[ii]), 4),
-                    "signal_breakdown": {
-                        "cf": round(cf_v, 4),
-                        "content": round(ct_v, 4),
-                        "popularity": round(pop_v, 4),
-                    },
+                    "signal_breakdown": breakdown,
                     "explanation": explanation,
                 }
             )
@@ -481,11 +590,14 @@ class HybridRecommender:
             "w_cf": self.w_cf,
             "w_content": self.w_content,
             "w_pop": self.w_pop,
+            "w_svd": self.w_svd,
             "pop_signal": self.pop_signal,
             "content_conf_m": self.content_conf_m,
             "warm_start_threshold": self.warm_start_threshold,
             "sim_w_cf": self.sim_w_cf,
             "sim_w_content": self.sim_w_content,
+            "adaptive_mode": self.adaptive_mode,
+            "adaptive_tiers": self.adaptive_tiers,
         }
         path.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
 
@@ -504,6 +616,9 @@ class HybridRecommender:
         content_model = ContentBasedRecommender.load(X_content, models_dir / "content_neighbors.npz")
         item_cf = ItemCFRecommender.load(models_dir / "item_cf.npz")
 
+        svd_path = models_dir / "svd_cf.npz"
+        svd_model = TruncatedSVDRecommender.load(svd_path) if svd_path.exists() else None
+
         cfg_path = models_dir / "hybrid_config.json"
         cfg = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.exists() else {}
 
@@ -514,5 +629,6 @@ class HybridRecommender:
             item_cf=item_cf,
             movies_df=movies_df,
             top_tags_df=top_tags_df,
+            svd_model=svd_model,
             **cfg,
         )

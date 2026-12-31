@@ -13,6 +13,7 @@ from collections.abc import Generator
 from datetime import datetime, timezone
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     Float,
@@ -23,6 +24,8 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     create_engine,
+    inspect,
+    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship, sessionmaker
 
@@ -96,6 +99,8 @@ class WatchlistItem(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
     movie_id: Mapped[int] = mapped_column(ForeignKey("movies.movie_id", ondelete="CASCADE"), index=True, nullable=False)
+    watched: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    watched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
 
     user: Mapped["User"] = relationship(back_populates="watchlist")
@@ -130,8 +135,26 @@ engine = make_engine()
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
 
+def ensure_schema_columns(target_engine) -> None:
+    """Safely add new optional columns to existing tables without wiping data."""
+    insp = inspect(target_engine)
+    if "watchlist_items" not in insp.get_table_names():
+        return
+    cols = {c["name"] for c in insp.get_columns("watchlist_items")}
+    dialect = target_engine.dialect.name
+    with target_engine.begin() as conn:
+        if "watched" not in cols:
+            default_sql = "FALSE" if dialect == "postgresql" else "0"
+            conn.execute(text(f"ALTER TABLE watchlist_items ADD COLUMN watched BOOLEAN NOT NULL DEFAULT {default_sql}"))
+        if "watched_at" not in cols:
+            ts_type = "TIMESTAMPTZ" if dialect == "postgresql" else "DATETIME"
+            conn.execute(text(f"ALTER TABLE watchlist_items ADD COLUMN watched_at {ts_type}"))
+
+
 def init_db(target_engine=None) -> None:
-    Base.metadata.create_all(bind=target_engine or engine)
+    eng = target_engine or engine
+    Base.metadata.create_all(bind=eng)
+    ensure_schema_columns(eng)
 
 
 def get_db() -> Generator[Session, None, None]:
