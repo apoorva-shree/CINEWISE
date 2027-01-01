@@ -1,4 +1,4 @@
-# 🎬 WatchNest
+# 🎬 WatchNext
 ### An End-to-End Movie Recommendation Platform
 
 **Discover movies. Find your next favourite.**
