@@ -1,12 +1,9 @@
- <div align="center">
-
-# 🎬 CINEWISE
-
+# 🎬 WatchNest
 ### An End-to-End Movie Recommendation Platform
 
-**Discover movies through data-driven recommendations.**
+**Discover movies. Find your next favourite.**
 
-Built with MovieLens 32M, combining recommendation algorithms with a full-stack application.
+WatchNest is a full-stack movie recommendation platform powered by machine learning, built using the MovieLens 32M dataset. It combines multiple recommendation algorithms with REST APIs, persistent database storage, and an interactive application interface to deliver personalized movie discovery.
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi&logoColor=white)
@@ -15,50 +12,25 @@ Built with MovieLens 32M, combining recommendation algorithms with a full-stack 
 ![Scikit-learn](https://img.shields.io/badge/Scikit--learn-ML-F7931E?logo=scikitlearn&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Containerization-2496ED?logo=docker&logoColor=white)
 
-</div>
-
----
-
-## 📌 Table of Contents
-
-- [Overview](#-project-overview)
-- [Key Features](#-key-features)
-- [Recommendation Pipeline](#-how-the-recommendation-system-works)
-- [Recommendation Algorithms](#-recommendation-algorithms)
-- [Model Evaluation](#-model-evaluation)
-- [System Architecture](#-system-architecture)
-- [Application Workflow](#-application-workflow)
-- [Technology Stack](#-technology-stack)
-- [Project Structure](#-project-structure)
-- [Running Locally](#-running-locally)
-- [Testing](#-testing)
-- [Limitations and Future Improvements](#-limitations--future-improvements)
-- [Dataset and Acknowledgements](#-dataset--acknowledgements)
-- [Author](#-author)
-
 ---
 
 ## 🎯 Project Overview
 
-CINEWISE is a full-stack movie recommendation platform built using the **MovieLens 32M dataset**.
+WatchNest addresses the challenge of discovering relevant movies from a large movie catalog.
 
-Traditional movie discovery often relies on popularity, ratings, or manually browsing large catalogs. Recommendation systems make this process more personalized by identifying patterns in user preferences and similarities between movies.
+Instead of relying exclusively on popularity or average ratings, the platform uses multiple recommendation strategies to identify movies based on metadata, user-rating interactions, and latent preference patterns.
 
-CINEWISE explores this problem through multiple recommendation strategies:
+The platform integrates:
 
-- **Movie metadata** to identify movies with similar characteristics.
-- **User-rating interactions** to identify patterns in movie preferences.
-- **Latent-factor representations** to capture hidden relationships between users and movies.
-- **Hybrid recommendation logic** to combine complementary model outputs.
+- Content-based filtering using TF-IDF and cosine similarity.
+- Item-based collaborative filtering.
+- Truncated Singular Value Decomposition (SVD).
+- Hybrid recommendation strategies.
+- User authentication and personalized application features.
+- RESTful APIs for frontend-backend communication.
+- PostgreSQL for persistent application data.
 
-The project focuses on two aspects:
-
-| Area | Focus |
-|---|---|
-| Machine Learning | Building, comparing, and evaluating recommendation algorithms. |
-| Software Engineering | Integrating trained models into an application with APIs, authentication, persistent storage, and a user interface. |
-
-The trained recommendation models are integrated into a backend service, which communicates with a Streamlit application and a PostgreSQL database.
+The project combines machine learning experimentation with practical full-stack application development.
 
 ---
 
@@ -66,417 +38,240 @@ The trained recommendation models are integrated into a backend service, which c
 
 | Feature | Description |
 |---|---|
-| 🎬 Movie Discovery | Browse and explore movies available in the catalog. |
-| 🤖 Personalized Recommendations | Receive movie suggestions through the recommendation system. |
-| 🧠 Multiple Recommendation Models | Compare popularity, content-based, collaborative, and SVD approaches. |
-| 🔀 Hybrid Recommendations | Combine collaborative, content-based, and latent-factor signals. |
-| 🎞️ Movie Details | View available information about individual movies. |
-| ⭐ Movie Ratings | Record personal movie ratings. |
-| 📋 Watchlist | Save movies for later viewing. |
-| 🔐 User Authentication | Account registration and login. |
-| 👤 User Profiles | Access user-specific application information. |
-| 📊 Recommendation Insights | Explore recommendation-related information and model insights. |
+| 🎬 Movie Discovery | Explore the available movie catalog. |
+| 🤖 Personalized Recommendations | Get movie suggestions using trained ML models. |
+| 🧠 Multiple Algorithms | Popularity, content-based, collaborative and SVD approaches. |
+| 🔀 Hybrid Recommendations | Combine multiple recommendation signals. |
+| 🎞️ Movie Details | Explore individual movie information. |
+| ⭐ Ratings | Rate movies and store personal ratings. |
+| 📋 Watchlist | Save movies for later. |
+| 🔐 Authentication | Register and log in securely. |
+| 👤 User Profiles | Access user-specific information. |
+| 📊 Recommendation Insights | Explore model and recommendation information. |
 
 ---
 
-## Application Preview
+## ⚙️ Recommendation System
 
-### Home Page
-![Home Page](docs/screenshots/home.png)
+WatchNest uses an offline machine learning pipeline to process the MovieLens dataset, train recommendation models, and evaluate their performance.
 
-### Discover Movies
-![Discover Movies](docs/screenshots/discover.png)
+### Algorithms
 
-### Personalized Recommendations
-![Recommendations](docs/screenshots/recommendations.png)
+**1. Popularity-Based Filtering**
 
-### Recommendation Insights
-![Insights](docs/screenshots/insights.png)
+Provides baseline recommendations using movie popularity and Bayesian weighted ratings.
 
-### Watchlist & Ratings
-![Watchlist](docs/screenshots/watchlist.png)
+**2. Content-Based Filtering**
 
----
+Uses TF-IDF to represent movie metadata as numerical vectors and cosine similarity to identify similar movies.
 
-## ⚙️ How the Recommendation System Works
-
-CINEWISE uses an offline machine learning pipeline to prepare data, train recommendation models, and evaluate their performance.
-
-### Recommendation Pipeline
-
-```text
-                 MOVIELENS 32M DATASET
-                           |
-                           v
-                    DATA PROCESSING
-                           |
-                +----------+----------+
-                |                     |
-                v                     v
-          MOVIE METADATA         USER RATINGS
-                |                     |
-                v                     v
-         CONTENT FEATURES       INTERACTION DATA
-                |                     |
-                v              +------+------+
-             TF-IDF            |             |
-                |              v             v
-                |           ITEM-CF        Truncated
-                |                           SVD
-                |              |             |
-                +--------------+-------------+
-                               |
-                               v
-                       HYBRID RECOMMENDER
-                               |
-                               v
-                        MODEL EVALUATION
-                               |
-                               v
-                       SAVED MODEL ARTIFACTS
-                               |
-                               v
-                         FASTAPI BACKEND
-                               |
-                               v
-                       STREAMLIT FRONTEND
-```
-
-### 1. Data Processing
-
-The MovieLens dataset contains movie information and user-rating interactions.
-
-The preprocessing pipeline prepares the data for different recommendation approaches.
-
-Key operations include:
-
-- Loading and validating source data.
-- Cleaning and transforming movie and rating information.
-- Preparing user-item interaction data.
-- Generating sparse representations for computational efficiency.
-- Preparing features required by individual recommendation models.
-
-Sparse representations are particularly useful because most users have rated only a small fraction of the available movies.
-
-### 2. Model Training
-
-Individual recommendation models are trained and evaluated using the processed data.
-
-Each model captures a different type of relationship:
-
-- Popularity models capture overall movie preference signals.
-- Content-based filtering captures movie similarity.
-- Collaborative filtering captures relationships from user-rating behaviour.
-- SVD captures latent patterns in the user-item interaction matrix.
-
-### 3. Model Evaluation
-
-Models are compared using ranking-based recommendation metrics.
-
-Evaluation results help identify which approaches produce more relevant recommendations and which configuration performs best on the evaluation data.
-
-### 4. Application Integration
-
-Trained models and supporting artifacts are saved for reuse.
-
-The backend exposes application functionality through APIs, while the frontend provides the user-facing experience.
-
----
-
-## 🧠 Recommendation Algorithms
-
-CINEWISE implements multiple recommendation approaches to understand their individual strengths and limitations.
-
-### 1. Popularity-Based Recommendation
-
-Popularity-based recommenders provide a baseline by ranking movies using rating information.
-
-Two approaches are evaluated:
-
-**Most Rated**
-
-Prioritizes movies with a larger number of ratings.
-
-**Bayesian Weighted Rating**
-
-Uses a weighted rating formula to balance a movie's average rating against the overall rating distribution and number of ratings.
-
-These approaches are useful as simple baselines, but they do not capture individual user preferences.
-
-### 2. Content-Based Filtering
-
-Content-based filtering recommends movies based on their metadata and similarity to other movies.
-
-CINEWISE uses **TF-IDF (Term Frequency–Inverse Document Frequency)** to represent movie metadata as numerical feature vectors.
-
-Cosine similarity measures the similarity between movie representations.
-
-$$
-\operatorname{Similarity}(A,B)=
+\[
+Similarity(A,B)=
 \frac{A\cdot B}{\|A\|\|B\|}
-$$
+\]
 
-Movies with more similar feature representations receive higher similarity scores.
+**3. Item-Based Collaborative Filtering**
 
-A confidence-gated version is also evaluated to control the contribution of content-based recommendations.
+Identifies relationships between movies using user-rating interactions.
 
-**Limitation:** Content-based recommendations depend on the quality and availability of movie metadata. They also have limited ability to discover preferences that are not represented in the metadata.
+**4. Truncated SVD**
 
-### 3. Item-Based Collaborative Filtering
+Uses matrix factorization to capture latent relationships between users and movies.
 
-Item-Based Collaborative Filtering identifies relationships between movies using user-rating interactions.
+**5. Hybrid Recommendation System**
 
-The underlying idea is that movies rated similarly by users may be relevant to similar audiences.
+Combines collaborative filtering, content-based filtering, and SVD outputs to generate personalized recommendations.
 
-The system uses a sparse user-item interaction representation to calculate movie relationships and generate recommendations.
+The selected evaluation configuration uses:
 
-This approach can capture preference patterns that are not directly available in movie metadata.
-
-**Limitation:** Its effectiveness depends on sufficient rating interactions and can be affected by sparse user-item data.
-
-### 4. Truncated Singular Value Decomposition (SVD)
-
-SVD is a matrix factorization technique used to discover latent relationships in user-item interaction data.
-
-Instead of relying only on direct movie similarity, it represents users and movies in a lower-dimensional latent space.
-
-This allows the model to capture hidden preference patterns from rating interactions.
-
-CINEWISE evaluates TruncatedSVD with different latent dimensions and includes its output in hybrid recommendation experiments.
-
-### 5. Hybrid Recommendation System
-
-A hybrid recommender combines multiple recommendation approaches to leverage their complementary strengths.
-
-CINEWISE evaluates:
-
-- Fixed-weight hybrid recommendations.
-- Adaptive hybrid recommendations.
-- SVD-enhanced hybrid recommendations.
-
-The selected configuration in the latest evaluation report is:
-
-| Recommendation Component | Weight |
+| Component | Weight |
 |---|---:|
 | Item-Based Collaborative Filtering | 40% |
 | Confidence-Gated Content-Based Filtering | 15% |
-| TruncatedSVD | 45% |
-| **Total** | **100%** |
+| Truncated SVD | 45% |
 
-The weighted combination uses collaborative patterns, movie metadata, and latent user-item relationships together.
-
-The configuration was selected through model evaluation. The live application's loaded artifact should be verified separately before assuming that it serves this exact configuration.
+The deployed model configuration should be verified against the currently loaded model artifacts.
 
 ---
 
 ## 📊 Model Evaluation
 
-A recommendation system should not be judged only by whether it produces recommendations. It should also be evaluated on how relevant those recommendations are and how effectively relevant movies are ranked.
+Models are evaluated using ranking-based metrics.
 
-### Evaluation Metrics
-
-| Metric | What It Measures |
+| Metric | Purpose |
 |---|---|
-| Precision@10 | Proportion of the top 10 recommendations that are relevant. |
-| Recall@10 | Proportion of relevant movies successfully recommended. |
-| NDCG@10 | Quality of the ordering of relevant recommendations. |
-| Hit Rate@10 | Proportion of users receiving at least one relevant recommendation. |
-| Novelty | How uncommon or less popular the recommended movies are. |
-| Catalog Coverage | Fraction of the movie catalog represented in recommendations. |
+| Precision@10 | Relevance of the top 10 recommendations. |
+| Recall@10 | Relevant movies successfully retrieved. |
+| NDCG@10 | Quality of recommendation ranking. |
+| Hit Rate@10 | Users receiving at least one relevant recommendation. |
+| Novelty | Ability to recommend less common movies. |
+| Catalog Coverage | Diversity of movies recommended across users. |
 
-### Evaluation Setup
+### Evaluation Results
 
-| Parameter | Value |
-|---|---:|
-| Dataset | MovieLens 32M |
-| Test Users | 5,000 |
-| Recommendation Cut-off | Top 10 |
-| Relevance Threshold | Rating ≥ 4.0 |
-| Selected Model | Hybrid + SVD |
-| Evaluation Report | `reports/final_evaluation.json` |
-
-### Final Test Results
-
-The following results are from the latest test evaluation.
+Dataset: MovieLens 32M  
+Test users: 5,000  
+Recommendation cut-off: Top 10  
+Relevance threshold: Rating ≥ 4.0
 
 | Model | Precision@10 | Recall@10 | NDCG@10 |
 |---|---:|---:|---:|
 | Bayesian Popularity | 0.02112 | 0.03448 | 0.03349 |
 | Most Rated | 0.03008 | 0.04951 | 0.04768 |
-| Content-Based (Confidence-Gated) | 0.01992 | 0.03446 | 0.03321 |
+| Content-Based | 0.01992 | 0.03446 | 0.03321 |
 | Item-Based CF | 0.04944 | 0.08372 | 0.07947 |
-| TruncatedSVD (k=32) | 0.05596 | 0.09567 | 0.08806 |
+| Truncated SVD | 0.05596 | 0.09567 | 0.08806 |
 | Fixed Hybrid | 0.05104 | 0.08728 | 0.08182 |
 | Adaptive Hybrid | 0.05174 | 0.08764 | 0.08285 |
 | **Hybrid + SVD** | **0.05606** | **0.09450** | **0.08921** |
 
-### 🏆 Key Result: Hybrid + SVD
+Hybrid + SVD achieved the highest Precision@10 and NDCG@10 among the evaluated configurations.
 
-The Hybrid + SVD configuration achieved the strongest **Precision@10 and NDCG@10** among the evaluated models.
+Compared with Fixed Hybrid, it improved:
 
-Compared with the fixed hybrid configuration:
+- Precision@10 by 9.84%.
+- Recall@10 by 8.27%.
+- NDCG@10 by 9.03%.
 
-| Metric | Fixed Hybrid | Hybrid + SVD | Improvement |
-|---|---:|---:|---:|
-| Precision@10 | 0.05104 | 0.05606 | **+9.84%** |
-| Recall@10 | 0.08728 | 0.09450 | **+8.27%** |
-| NDCG@10 | 0.08182 | 0.08921 | **+9.03%** |
+However, catalog coverage decreased from 1.037% to 0.901%, highlighting the trade-off between recommendation relevance and diversity.
 
-The comparison shows that incorporating the SVD signal improved the measured ranking metrics over the fixed hybrid baseline.
-
-### Recommendation Diversity Trade-off
-
-Improving recommendation relevance does not necessarily improve catalog diversity.
-
-| Metric | Fixed Hybrid | Hybrid + SVD |
-|---|---:|---:|
-| Distinct Movies Recommended | 908 | 789 |
-| Catalog Coverage | 1.037% | 0.901% |
-
-The Hybrid + SVD model improves relevance metrics, but recommends a smaller set of distinct movies across the evaluated users.
-
-This highlights an important recommendation-system trade-off between relevance and catalog coverage.
-
-### Statistical Comparison
-
-Paired bootstrap comparisons were also performed.
-
-For Hybrid + SVD versus Fixed Hybrid:
-
-- NDCG@10 mean difference: **0.00739**
-- NDCG@10 95% confidence interval: **[0.00540, 0.00942]**
-- Precision@10 mean difference: **0.00502**
-- Precision@10 95% confidence interval: **[0.00386, 0.00630]**
-
-Both reported confidence intervals are above zero, supporting an improvement over the fixed hybrid baseline on these evaluated metrics.
-
-*Source: `reports/final_evaluation.json` (generated 31 December 2026).*
+Source: `reports/final_evaluation.json`.
 
 ---
 
 ## 🏗️ System Architecture
 
-CINEWISE follows a layered architecture that separates the user interface, backend services, database, and machine learning components.
+WatchNest follows a layered architecture with separate frontend, backend, database, and machine learning components.
 
 ```text
-+--------------------------------------------------+
-|                 STREAMLIT FRONTEND               |
-|                                                  |
-| Home | Discover | Recommendations | Insights     |
-| Watchlist | Profile | Movie Details              |
-+-------------------------+------------------------+
-                          |
-                          | HTTP API Requests
-                          v
-+--------------------------------------------------+
-|                  FASTAPI BACKEND                 |
-|                                                  |
-| Authentication                                   |
-| Recommendation Services                          |
-| Movie and User Operations                        |
-| Application Logic                                |
-+--------------------+-----------------------------+
-                     |
-            +--------+--------+
-            |                 |
-            v                 v
-+---------------------+  +-------------------------+
-|     POSTGRESQL      |  |    ML MODEL ARTIFACTS   |
-|                     |  |                         |
-| Users               |  | Recommendation Models  |
-| Ratings             |  | Similarity Data         |
-| Watchlists          |  | Model Metadata          |
-| Application Data    |  |                         |
-+---------------------+  +-------------------------+
-
-                  DOCKER COMPOSE
-                Service Orchestration
+              STREAMLIT FRONTEND
+                      |
+                      | HTTP Requests
+                      | REST API
+                      v
+                FASTAPI BACKEND
+                      |
+          +-----------+-----------+
+          |           |           |
+          v           v           v
+    AUTHENTICATION  MOVIE      RECOMMENDATION
+      SERVICES     SERVICES      SERVICES
+          |           |           |
+          +-----------+-----------+
+                      |
+             +--------+--------+
+             |                 |
+             v                 v
+         POSTGRESQL        ML ARTIFACTS
+             |                 |
+             v                 v
+       User Data          Trained Models
+       Ratings            Similarity Data
+       Watchlists         Model Metadata
 ```
 
 ### Component Responsibilities
 
-**Streamlit Frontend**
+**Streamlit — Frontend**
 
-Provides the user-facing interface for movie discovery, recommendations, ratings, watchlists, and account-related functionality.
+Provides the interactive user interface for movie discovery, recommendations, ratings, watchlists, and account management.
 
-**FastAPI Backend**
+**FastAPI — Backend**
 
-Handles API requests, authentication, application logic, and communication between the frontend, database, and recommendation components.
+Handles incoming HTTP requests, authentication, business logic, recommendation services, and database communication.
 
-**PostgreSQL**
+**PostgreSQL — Database**
 
-Stores persistent application data, including user-related information and interactions.
+Stores persistent application data, including user accounts, ratings, and watchlists.
 
-**Machine Learning Components**
+**Machine Learning Layer**
 
-Contain trained recommendation models and supporting artifacts used by recommendation services.
+Contains trained recommendation models and supporting artifacts used to generate personalized movie suggestions.
 
 **Docker Compose**
 
-Defines and runs the application's services together in a consistent local environment.
+Orchestrates the application services and provides a consistent local development environment.
 
 ---
 
-## 🔄 Application Workflow
+## 🔌 REST API Architecture
 
-### User Authentication
+WatchNest uses FastAPI to expose backend functionality through RESTful endpoints.
 
-```text
-User
- |
- v
-Streamlit Login / Registration
- |
- v
-FastAPI Authentication Endpoint
- |
- v
-Password Verification / Account Creation
- |
- v
-PostgreSQL
- |
- v
-Authentication Token
- |
- v
-Authenticated Application Session
-```
+The frontend communicates with the backend over HTTP instead of directly accessing the database or loading recommendation models.
 
-Passwords are protected using **Argon2 hashing**, and JWT-based authentication is used for authenticated requests.
+### API Responsibilities
 
-### Recommendation Request
+| API Module | Responsibility |
+|---|---|
+| Authentication API | User registration, login and authentication. |
+| Movie API | Retrieve movie information and movie details. |
+| Recommendation API | Generate personalized movie recommendations. |
+| Rating API | Submit and retrieve movie ratings. |
+| Watchlist API | Add, retrieve and remove saved movies. |
+| User API | Retrieve user-related information. |
+
+### Request-Response Workflow
 
 ```text
-User Opens Recommendations
-          |
-          v
-Frontend Sends API Request
-          |
-          v
-FastAPI Backend
-          |
-          v
-Recommendation Service
-          |
-          v
-Loads / Uses Model Artifacts
-          |
-          v
-Generates Ranked Movie Results
-          |
-          v
-Backend Returns Response
-          |
-          v
-Frontend Displays Recommendations
+       USER ACTION
+            |
+            v
+      STREAMLIT UI
+            |
+            v
+       API CLIENT
+            |
+            | HTTP Request
+            v
+      FASTAPI ROUTER
+            |
+            v
+     SERVICE / BUSINESS LOGIC
+            |
+       +----+----+
+       |         |
+       v         v
+   POSTGRESQL   ML MODELS
+       |         |
+       +----+----+
+            |
+            v
+       API RESPONSE
+            |
+            v
+      STREAMLIT UI
+            |
+            v
+      DISPLAY RESULTS
 ```
 
-### User Interactions
+### API Documentation
 
-Movie ratings and watchlist operations are handled through the application backend and persisted in PostgreSQL.
+FastAPI automatically generates interactive API documentation.
 
-This keeps user-specific application data separate from the offline recommendation model artifacts.
+Once the backend is running, access:
+
+- Swagger UI: `http://localhost:8000/docs`
+- ReDoc: `http://localhost:8000/redoc`
+- API root: `http://localhost:8000/`
+
+Swagger UI allows developers to inspect available endpoints, understand request parameters, view response schemas, and test supported API operations.
+
+**Note:** Actual endpoint paths and HTTP methods are defined by the backend implementation and can be inspected through Swagger UI.
+
+---
+
+## 🔐 Authentication and Data Management
+
+WatchNest supports user accounts and authenticated application functionality.
+
+- Passwords are protected using Argon2 hashing.
+- JWT-based authentication is used for authenticated requests.
+- PostgreSQL provides persistent storage.
+- User-specific ratings and watchlists are maintained separately from the offline ML model artifacts.
+
+This separation allows the recommendation engine and application data layer to operate independently.
 
 ---
 
@@ -484,61 +279,18 @@ This keeps user-specific application data separate from the offline recommendati
 
 | Layer | Technology | Purpose |
 |---|---|---|
-| Language | Python | ML pipeline and backend |
-| Data Processing | Pandas, NumPy, PyArrow | Data preparation and processing |
+| Language | Python | Backend and ML development |
+| Data Processing | Pandas, NumPy, PyArrow | Data preparation |
 | Machine Learning | Scikit-learn, SciPy | Recommendation algorithms |
-| Text Representation | TF-IDF | Content-based movie similarity |
-| Matrix Factorization | TruncatedSVD | Latent user-item patterns |
-| Backend | FastAPI | API development |
-| Frontend | Streamlit | Application interface |
-| Database | PostgreSQL | Persistent application data |
-| Authentication | JWT, Argon2 | Authentication and password hashing |
-| Model Persistence | Joblib, NumPy | Saving model artifacts |
+| Text Processing | TF-IDF | Movie metadata representation |
+| Matrix Factorization | TruncatedSVD | Latent preference patterns |
+| Backend | FastAPI | REST API development |
+| Frontend | Streamlit | User interface |
+| Database | PostgreSQL | Persistent storage |
+| Authentication | JWT, Argon2 | Secure authentication |
+| Model Persistence | Joblib, NumPy | Model artifacts |
 | Containerization | Docker, Docker Compose | Service orchestration |
 | Testing | Pytest | Automated testing |
-
----
-
-## 📁 Project Structure
-
-```text
-CINEWISE/
-│
-├── app/
-│   ├── backend/
-│   │   ├── main.py
-│   │   └── ...
-│   │
-│   └── frontend/
-│       ├── Home.py
-│       ├── client.py
-│       ├── pages/
-│       └── views/
-│
-├── data/
-│   ├── raw/
-│   └── processed/
-│
-├── models/
-│
-├── notebooks/
-│
-├── reports/
-│   └── final_evaluation.json
-│
-├── scripts/
-│   └── train_models.py
-│
-├── tests/
-│
-├── pyproject.toml
-├── docker-compose.yml
-├── .env.example
-├── .gitignore
-└── README.md
-```
-
-*This is a high-level project structure. Individual implementation modules and supporting files are omitted.*
 
 ---
 
@@ -554,101 +306,85 @@ CINEWISE/
 
 ```bash
 git clone <YOUR_REPOSITORY_URL>
-cd CINEWISE
+cd WatchNest
 ```
 
 ### 2. Configure Environment Variables
-
-Create a local environment file.
-
-**Windows PowerShell**
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Update the required values in `.env`, including the PostgreSQL password and JWT secret.
+Configure the required database credentials and JWT secret in `.env`.
 
-> Do not commit your actual `.env` file.
+Never commit actual secrets or your local `.env` file.
 
 ### 3. Start the Application
 
-Make sure Docker Desktop is running, then execute:
+Make sure Docker Desktop is running.
 
 ```bash
 docker compose up --build
 ```
 
-Docker Compose starts the PostgreSQL database, FastAPI backend, and Streamlit frontend according to the project configuration.
+Docker Compose starts the PostgreSQL database, FastAPI backend, and Streamlit frontend.
 
-### 4. Open CINEWISE
+### 4. Access the Application
 
-| Service | Local Address |
+| Service | URL |
 |---|---|
-| Frontend | http://localhost:8501 |
-| Backend API | http://localhost:8000 |
-| API Documentation | http://localhost:8000/docs |
-
-*The addresses assume the corresponding ports are configured in Docker Compose.*
+| WatchNest Frontend | http://localhost:8501 |
+| FastAPI Backend | http://localhost:8000 |
+| Swagger API Docs | http://localhost:8000/docs |
+| ReDoc | http://localhost:8000/redoc |
 
 ---
 
-## 🧪 Testing
+## 🧪 Testing and Quality Assurance
 
-CINEWISE includes automated tests for backend and machine learning functionality.
+WatchNest includes automated testing and application-level workflow validation.
 
-Run the test suite from the project root:
+The latest focused end-to-end QA run verified seven application workflows successfully.
+
+The verification included:
+
+- User registration and authentication.
+- Movie discovery.
+- Recommendation generation.
+- Movie ratings.
+- Watchlist operations.
+- Database-backed application workflows.
+- Backend and frontend integration.
+
+The QA run used the live FastAPI application, PostgreSQL 16, and the loaded Hybrid + SVD recommender containing 87,585 movies.
+
+Automated tests can be executed using:
 
 ```bash
 pytest
 ```
 
-The previously executed backend and ML regression suite passed:
-
-**21 tests passed.**
-
-The result covers the previously executed automated test suite. It should not be interpreted as a completed live-browser end-to-end test.
+The automated test suite and end-to-end workflow validation are separate verification activities.
 
 ---
 
-## 🔭 Limitations & Future Improvements
+## 🔭 Limitations and Future Improvements
 
-CINEWISE provides an end-to-end foundation, but several areas can be improved.
-
-### Recommendation Quality and Diversity
-
-- Explore methods to improve catalog coverage without significantly reducing recommendation relevance.
-- Investigate additional hybrid weighting strategies.
-
-### Cold-Start Problem
-
-- Improve recommendations for users with little or no rating history.
-- Explore additional movie metadata and onboarding preferences.
-
-### Movie Metadata
-
-- Integrate richer movie descriptions and contextual metadata to improve content-based recommendations.
-
-### Deployment and Reliability
-
-- Deploy the application to a cloud environment.
-- Add more extensive browser-based end-to-end testing.
-- Introduce monitoring for API performance and recommendation quality.
-
-### Model Improvements
-
-- Explore additional latent-factor approaches and recommendation strategies.
-- Evaluate model performance as new user interactions become available.
+- Improve catalog coverage while maintaining recommendation relevance.
+- Address cold-start problems for new users and movies.
+- Incorporate richer movie metadata.
+- Explore additional hybrid recommendation strategies.
+- Introduce cloud deployment and production monitoring.
+- Add broader browser-based end-to-end testing.
+- Explore model updates based on newly collected user interactions.
 
 ---
 
-## 📚 Dataset & Acknowledgements
+## 📚 Dataset and Acknowledgements
 
-CINEWISE uses the **MovieLens 32M dataset**, provided by GroupLens Research.
+WatchNest uses the **MovieLens 32M dataset** provided by GroupLens Research.
 
-**Dataset:** [MovieLens 32M](https://grouplens.org/datasets/movielens/32m/)
-
-The dataset contains movie-rating interactions and associated movie information.
+Dataset: https://grouplens.org/datasets/movielens/32m/
 
 Raw dataset files are excluded from version control because of their size.
 
@@ -661,15 +397,15 @@ Raw dataset files are excluded from version control because of their size.
 B.Tech — Artificial Intelligence & Data Engineering  
 IIIT Kota
 
-- GitHub: [https://github.com/apoorva-shree]
-- LinkedIn: [www.linkedin.com/in/apoorvashree]
+- GitHub: https://github.com/apoorva-shree
+- LinkedIn: https://www.linkedin.com/in/apoorvashree
 
 ---
 
 <div align="center">
 
-### CINEWISE 🎬
+### WatchNest 🎬
 
-*Exploring the intersection of machine learning, recommendation systems, and full-stack software engineering.*
+*Discover more. Watch better.*
 
 </div>
