@@ -79,6 +79,25 @@ The trained recommendation models are integrated into a backend service, which c
 
 ---
 
+## Application Preview
+
+### Home Page
+![Home Page](docs/screenshots/home.png)
+
+### Discover Movies
+![Discover Movies](docs/screenshots/discover.png)
+
+### Personalized Recommendations
+![Recommendations](docs/screenshots/recommendations.png)
+
+### Recommendation Insights
+![Insights](docs/screenshots/insights.png)
+
+### Watchlist & Ratings
+![Watchlist](docs/screenshots/watchlist.png)
+
+---
+
 ## ⚙️ How the Recommendation System Works
 
 CINEWISE uses an offline machine learning pipeline to prepare data, train recommendation models, and evaluate their performance.
