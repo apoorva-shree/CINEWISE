@@ -26,29 +26,30 @@ Built using the MovieLens 32M dataset, WatchNEXT combines recommendation algorit
 
 1. [What is WatchNEXT?](#-what-is-watchnext)
 2. [Live Demo and Application](#-application)
-3. [Core Features](#-core-features)
-4. [Dataset Understanding](#-dataset-understanding)
-5. [Inside WatchNEXT: Recommendation Algorithms](#-inside-watchnext-recommendation-algorithms)
+3. [Application Screenshots](#-application-screenshots)
+4. [Core Features](#-core-features)
+5. [Dataset Understanding](#-dataset-understanding)
+6. [Inside WatchNEXT: Recommendation Algorithms](#-inside-watchnext-recommendation-algorithms)
    - [Popularity-Based Filtering](#1-popularity-based-filtering)
    - [Content-Based Filtering](#2-content-based-filtering)
    - [Item-Based Collaborative Filtering](#3-item-based-collaborative-filtering)
    - [Truncated SVD](#4-truncated-singular-value-decomposition)
    - [Hybrid Recommendation System](#5-hybrid-recommendation-system)
-6. [Recommendation Workflow](#-complete-recommendation-workflow)
-7. [Model Evaluation and Comparative Analysis](#-model-evaluation-and-comparative-analysis)
-8. [System Architecture](#-system-architecture)
-9. [Backend and REST API Architecture](#-backend-and-rest-api-architecture)
-10. [Authentication and Database Management](#-authentication-and-database-management)
-11. [Project Structure](#-project-structure)
-12. [Data Flow and Application Workflows](#-data-flow-and-application-workflows)
-13. [API Reference](#-api-reference)
-14. [Model Artifacts and Persistence](#-model-artifacts-and-persistence)
-15. [Testing and Quality Assurance](#-testing-and-quality-assurance)
-16. [Technology Stack](#-technology-stack)
-17. [Local Development](#-local-development)
-18. [Limitations and Future Scope](#-limitations-and-future-scope)
-19. [Dataset and Acknowledgements](#-dataset-and-acknowledgements)
-20. [Author](#-author)
+7. [Recommendation Workflow](#-complete-recommendation-workflow)
+8. [Model Evaluation and Comparative Analysis](#-model-evaluation-and-comparative-analysis)
+9. [System Architecture](#-system-architecture)
+10. [Backend and REST API Architecture](#-backend-and-rest-api-architecture)
+11. [Authentication and Database Management](#-authentication-and-database-management)
+12. [Project Structure](#-project-structure)
+13. [Data Flow and Application Workflows](#-data-flow-and-application-workflows)
+14. [API Reference](#-api-reference)
+15. [Model Artifacts and Persistence](#-model-artifacts-and-persistence)
+16. [Testing and Quality Assurance](#-testing-and-quality-assurance)
+17. [Technology Stack](#-technology-stack)
+18. [Local Development](#-local-development)
+19. [Limitations and Future Scope](#-limitations-and-future-scope)
+20. [Dataset and Acknowledgements](#-dataset-and-acknowledgements)
+21. [Author](#-author)
 
 ---
 
@@ -100,6 +101,32 @@ The application combines machine learning recommendations with user-facing featu
 | Recommendation Engine | Python / Scikit-learn |
 | Deployment Environment | Docker Compose |
 | Movie Poster Artwork | TMDB API |
+
+---
+
+# 📸 Application Screenshots
+
+Explore the WatchNEXT interface and its key application workflows.
+
+### 🏠 Home
+
+![Home](docs/screenshots/home.png)
+
+### 🔍 Discover Movies
+
+![Discover](docs/screenshots/discover.png)
+
+### 🎯 Personalized Recommendations
+
+![Recommendations](docs/screenshots/recommendations.png)
+
+### 📋 Watchlist
+
+![Watchlist](docs/screenshots/watchlist.png)
+
+### 📊 Model Insights
+
+![Insights](docs/screenshots/insights.png)
 
 ---
 
