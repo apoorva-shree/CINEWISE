@@ -147,7 +147,7 @@ Most users rate only a small fraction of the available movie catalog.
 Consequently, the matrix is highly sparse.
 
 $$
-\operatorname{Similarity}(A,B)=
+\mathrm{Similarity}(A,B)=
 \frac{A\cdot B}{\|A\|\times\|B\|}
 $$
 
