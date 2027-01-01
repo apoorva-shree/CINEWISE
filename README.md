@@ -1,178 +1,430 @@
 # CINEWISE 🎬
-### A Full-Stack Movie Recommendation System
+### An End-to-End Movie Recommendation Platform
 
-CINEWISE is a movie recommendation platform built to explore how collaborative filtering, content-based filtering, and latent-factor modelling can work together to generate personalized movie recommendations.
+CINEWISE is a full-stack movie recommendation platform built using the **MovieLens 32M dataset**. It combines multiple recommendation algorithms to generate personalized movie suggestions and provides an application where users can discover movies, manage watchlists, rate movies, and explore recommendations.
 
-Built using the **MovieLens 32M dataset**, the project combines an offline machine learning pipeline with a FastAPI backend, PostgreSQL database, and Streamlit frontend.
+The project focuses on two parts of building a recommendation system:
 
-The goal is not just to recommend popular movies, but to build and evaluate recommendation algorithms, understand their trade-offs, and make the resulting system accessible through a functional application.
+1. **Machine Learning:** Building, comparing, and evaluating different recommendation approaches to improve recommendation relevance.
+2. **Software Engineering:** Integrating the recommendation models into a working application with a backend API, persistent database, authentication, and user interface.
+
+Rather than relying on a single recommendation algorithm, CINEWISE explores how collaborative filtering, content-based filtering, and matrix factorization can complement each other.
 
 ---
 
-## Key Highlights
+## Table of Contents
 
-- Trained and evaluated multiple recommendation approaches on MovieLens 32M.
-- Implemented popularity-based, content-based, collaborative-filtering, and SVD-based recommenders.
-- Developed a hybrid recommendation strategy combining three recommendation signals.
-- Evaluated recommendation quality using Precision@10, Recall@10, NDCG@10, and Hit Rate@10.
-- Built a full-stack application with FastAPI, PostgreSQL, and Streamlit.
-- Implemented user authentication and persistent user-specific application data.
+- [Project Overview](#project-overview)
+- [Key Features](#key-features)
+- [How the Recommendation System Works](#how-the-recommendation-system-works)
+- [Recommendation Algorithms](#recommendation-algorithms)
+- [Model Evaluation](#model-evaluation)
+- [System Architecture](#system-architecture)
+- [Application Workflow](#application-workflow)
+- [Technology Stack](#technology-stack)
+- [Project Structure](#project-structure)
+- [Running Locally](#running-locally)
+- [Testing](#testing)
+- [Limitations and Future Improvements](#limitations-and-future-improvements)
+- [Dataset and Acknowledgements](#dataset-and-acknowledgements)
 
-## Recommendation Performance
+---
 
-The final evaluation compares recommendation models on **5,000 held-out test users**, using a top-10 recommendation setting and a relevance threshold of 4.0.
+## Project Overview
+
+Traditional movie discovery often relies on popularity, ratings, or manually browsing large catalogs. Recommendation systems make this process more personalized by identifying patterns in user preferences and similarities between movies.
+
+CINEWISE explores this problem through multiple recommendation strategies.
+
+The system uses:
+
+- Movie metadata to identify movies with similar characteristics.
+- User-rating interactions to identify patterns in movie preferences.
+- Latent-factor representations to capture hidden relationships between users and movies.
+- Hybrid recommendation logic to combine complementary model outputs.
+
+The trained recommendation models are integrated into a backend service, which communicates with a Streamlit application and a PostgreSQL database.
+
+## Key Features
+
+| Feature | Description |
+|---|---|
+| Movie Discovery | Browse and explore movies available in the catalog. |
+| Personalized Recommendations | Receive movie suggestions through the recommendation system. |
+| Multiple Recommendation Models | Compare popularity, content-based, collaborative, and SVD approaches. |
+| Hybrid Recommendations | Combine different recommendation signals. |
+| Movie Details | View available information about individual movies. |
+| Ratings | Record personal movie ratings. |
+| Watchlist | Save movies for later viewing. |
+| User Authentication | Secure account registration and login. |
+| User Profiles | Access user-specific application information. |
+| Recommendation Insights | Explore recommendation-related information and model insights. |
+
+---
+
+## How the Recommendation System Works
+
+CINEWISE uses an offline machine learning pipeline to prepare data, train recommendation models, and evaluate their performance.
+
+The general process is:
+
+```text
+              MOVIELENS 32M DATASET
+                       |
+                       v
+                DATA PROCESSING
+                       |
+              +--------+--------+
+              |                 |
+              v                 v
+        MOVIE METADATA     USER RATINGS
+              |                 |
+              v                 v
+       CONTENT-BASED      COLLABORATIVE
+        REPRESENTATION      SIGNALS
+              |                 |
+              v                 v
+          TF-IDF             ITEM-CF
+                                |
+                                v
+                         MATRIX FACTORIZATION
+                              (SVD)
+              |                 |
+              +--------+--------+
+                       |
+                       v
+               HYBRID RECOMMENDER
+                       |
+                       v
+                MODEL EVALUATION
+                       |
+                       v
+                SAVED MODEL ARTIFACTS
+                       |
+                       v
+                 FASTAPI BACKEND
+                       |
+                       v
+                STREAMLIT FRONTEND
+```
+
+### 1. Data Processing
+
+The MovieLens dataset contains movie information and user-rating interactions.
+
+The preprocessing pipeline prepares the data for different recommendation approaches.
+
+Key operations include:
+
+- Loading and validating the source data.
+- Cleaning and transforming movie and rating information.
+- Preparing user-item interaction data.
+- Generating sparse representations for computational efficiency.
+- Preparing the features required by individual recommendation models.
+
+Sparse representations are particularly useful because most users have rated only a small fraction of the available movies.
+
+### 2. Model Training
+
+Individual recommendation models are trained and evaluated using the processed data.
+
+Each model captures a different type of relationship:
+
+- Popularity models capture overall movie preference signals.
+- Content-based filtering captures movie similarity.
+- Collaborative filtering captures relationships from user-rating behaviour.
+- SVD captures latent patterns in the user-item interaction matrix.
+
+### 3. Model Evaluation
+
+Models are evaluated using ranking-based recommendation metrics.
+
+The evaluation results are used to compare approaches and select a configuration for the recommendation system.
+
+### 4. Application Integration
+
+Trained models and their supporting artifacts are saved for reuse.
+
+The backend exposes application functionality through APIs, while the frontend provides the user-facing experience.
+
+---
+
+## Recommendation Algorithms
+
+CINEWISE implements multiple recommendation approaches to understand their individual strengths and limitations.
+
+### 1. Popularity-Based Recommendation
+
+Popularity-based recommenders provide a baseline by ranking movies using rating information.
+
+Two approaches are evaluated:
+
+**Most Rated:** Prioritizes movies with a larger number of ratings.
+
+**Bayesian Weighted Rating:** Uses a weighted rating formula to balance a movie's average rating against the overall rating distribution and number of ratings.
+
+These approaches are useful as simple baselines, but they do not capture individual user preferences.
+
+### 2. Content-Based Filtering
+
+Content-based filtering recommends movies based on their metadata and similarity to other movies.
+
+CINEWISE uses **TF-IDF (Term Frequency-Inverse Document Frequency)** to represent movie metadata as numerical feature vectors.
+
+Cosine similarity is then used to measure similarity between movie representations.
+
+\[
+\text{Cosine Similarity}(A,B)
+=
+\frac{A\cdot B}{\|A\|\|B\|}
+\]
+
+Movies with more similar feature representations receive higher similarity scores.
+
+A confidence-gated version is also evaluated to control the contribution of content-based recommendations.
+
+**Limitation:** Content-based recommendations depend on the quality and availability of movie metadata. They also have limited ability to discover preferences that are not represented in the metadata.
+
+### 3. Item-Based Collaborative Filtering
+
+Item-Based Collaborative Filtering identifies relationships between movies using user-rating interactions.
+
+The underlying idea is that movies rated similarly by users may be relevant to similar audiences.
+
+The system uses a sparse user-item interaction representation to calculate movie relationships and generate recommendations.
+
+This approach can capture preference patterns that are not directly available in movie metadata.
+
+**Limitation:** Its effectiveness depends on sufficient rating interactions and can be affected by sparse user-item data.
+
+### 4. Truncated Singular Value Decomposition (SVD)
+
+SVD is a matrix factorization technique used to discover latent relationships in user-item interaction data.
+
+Instead of relying only on direct movie similarity, it represents users and movies in a lower-dimensional latent space.
+
+This allows the model to capture hidden preference patterns from rating interactions.
+
+CINEWISE evaluates TruncatedSVD with different latent dimensions and includes its output in hybrid recommendation experiments.
+
+### 5. Hybrid Recommendation System
+
+A hybrid recommender combines multiple recommendation approaches to leverage their complementary strengths.
+
+CINEWISE evaluates fixed-weight, adaptive, and SVD-enhanced hybrid configurations.
+
+The selected configuration in the latest evaluation report is:
+
+| Recommendation Component | Weight |
+|---|---:|
+| Item-Based Collaborative Filtering | 40% |
+| Confidence-Gated Content-Based Filtering | 15% |
+| TruncatedSVD | 45% |
+
+The weighted combination allows the system to use collaborative patterns, movie metadata, and latent user-item relationships together.
+
+The selected configuration is based on evaluation results; the model artifact loaded by the live application should be verified separately.
+
+---
+
+## Model Evaluation
+
+A recommendation system should not be judged only by whether it produces recommendations. It should also be evaluated on how relevant those recommendations are and how effectively relevant movies are ranked.
+
+CINEWISE evaluates models using the following metrics:
+
+| Metric | What It Measures |
+|---|---|
+| Precision@10 | Proportion of the top 10 recommendations that are relevant. |
+| Recall@10 | Proportion of relevant movies successfully recommended. |
+| NDCG@10 | Quality of the ordering of relevant recommendations. |
+| Hit Rate@10 | Proportion of users receiving at least one relevant recommendation. |
+| Novelty | How uncommon or less popular the recommended movies are. |
+| Catalog Coverage | Fraction of the movie catalog represented in recommendations. |
+
+### Final Test Results
+
+The latest evaluation report compares the models on **5,000 test users**, using a top-10 recommendation setting and a relevance threshold of 4.0.
 
 | Model | Precision@10 | Recall@10 | NDCG@10 |
 |---|---:|---:|---:|
 | Bayesian Popularity | 0.02112 | 0.03448 | 0.03349 |
 | Most Rated | 0.03008 | 0.04951 | 0.04768 |
 | Content-Based (Confidence-Gated) | 0.01992 | 0.03446 | 0.03321 |
-| Item-Based Collaborative Filtering | 0.04944 | 0.08372 | 0.07947 |
+| Item-Based CF | 0.04944 | 0.08372 | 0.07947 |
 | TruncatedSVD (k=32) | 0.05596 | 0.09567 | 0.08806 |
-| Fixed Hybrid (85% CF / 15% Content) | 0.05104 | 0.08728 | 0.08182 |
+| Fixed Hybrid | 0.05104 | 0.08728 | 0.08182 |
 | Adaptive Hybrid | 0.05174 | 0.08764 | 0.08285 |
 | **Hybrid + SVD** | **0.05606** | **0.09450** | **0.08921** |
 
-### Selected Hybrid Configuration
+### What Do the Results Tell Us?
 
-The best-performing evaluated hybrid configuration combines:
+The Hybrid + SVD configuration achieved the strongest NDCG@10 and Precision@10 among the evaluated models.
 
-- **40%** Item-Based Collaborative Filtering
-- **15%** Confidence-Gated Content-Based Filtering
-- **45%** TruncatedSVD
+Compared with the earlier fixed hybrid configuration:
 
-Compared with the earlier fixed hybrid, the Hybrid + SVD configuration achieved:
+| Metric | Fixed Hybrid | Hybrid + SVD | Relative Improvement |
+|---|---:|---:|---:|
+| Precision@10 | 0.05104 | 0.05606 | +9.84% |
+| Recall@10 | 0.08728 | 0.09450 | +8.27% |
+| NDCG@10 | 0.08182 | 0.08921 | +9.03% |
 
-- **9.84% improvement** in Precision@10.
-- **8.27% improvement** in Recall@10.
-- **9.03% improvement** in NDCG@10.
+An important trade-off was observed in recommendation diversity.
 
-The improvement comes with a reduction in recommendation diversity: the number of distinct movies recommended across the evaluation users decreased from 908 to 789.
+The number of distinct movies recommended across the test users decreased from 908 with the fixed hybrid to 789 with Hybrid + SVD.
 
-This highlights an important recommendation-system trade-off between relevance and catalog coverage.
+This demonstrates that improving recommendation relevance does not necessarily improve catalog diversity.
 
-*Evaluation source: `reports/final_evaluation.json`.*
+*Source: `reports/final_evaluation.json`.*
+
+---
 
 ## System Architecture
 
-CINEWISE separates model training, API logic, data persistence, and user interface responsibilities.
+CINEWISE follows a layered architecture that separates the user interface, backend services, database, and machine learning components.
 
 ```text
-                 ┌──────────────────────┐
-                 │    Streamlit UI      │
-                 │                      │
-                 │ Discover / Recommend │
-                 │ Watchlist / Profile  │
-                 └──────────┬───────────┘
-                            │
-                            ▼
-                 ┌──────────────────────┐
-                 │     FastAPI          │
-                 │                      │
-                 │ Authentication       │
-                 │ Recommendation APIs  │
-                 │ Application Logic    │
-                 └──────────┬───────────┘
-                            │
-                ┌───────────┴───────────┐
-                ▼                       ▼
-       ┌─────────────────┐     ┌─────────────────┐
-       │   PostgreSQL    │     │  ML Artifacts   │
-       │                 │     │                 │
-       │ Users           │     │ CF Model        │
-       │ Ratings         │     │ Content Index   │
-       │ Watchlists      │     │ SVD Model       │
-       │ User Data       │     │ Model Metadata  │
-       └─────────────────┘     └─────────────────┘
++--------------------------------------------------+
+|                  STREAMLIT FRONTEND              |
+|                                                  |
+|  Home | Discover | Recommendations | Insights    |
+|  Watchlist | Profile | Movie Details             |
++-------------------------+------------------------+
+                          |
+                          | HTTP API Requests
+                          v
++--------------------------------------------------+
+|                    FASTAPI BACKEND               |
+|                                                  |
+|  Authentication                                  |
+|  Recommendation Services                         |
+|  Movie and User Operations                       |
+|  Application Logic                               |
++--------------------+-----------------------------+
+                     |
+            +--------+--------+
+            |                 |
+            v                 v
++---------------------+  +-------------------------+
+|     POSTGRESQL      |  |     ML MODEL ARTIFACTS  |
+|                     |  |                         |
+| Users               |  | Recommendation Models  |
+| Ratings             |  | Similarity Data         |
+| Watchlists          |  | Model Metadata          |
+| Application Data    |  |                         |
++---------------------+  +-------------------------+
 
-                 Offline ML Pipeline
-                          │
-                          ▼
-                 MovieLens 32M Data
+             Docker Compose
+          Orchestrates Services
 ```
 
-## Machine Learning Pipeline
+### Component Responsibilities
 
-### 1. Data Processing
+**Streamlit Frontend**
 
-- Uses MovieLens 32M ratings and movie metadata.
-- Cleans and transforms the raw dataset.
-- Prepares structured movie and rating data for recommendation algorithms.
-- Uses efficient sparse representations for user-item interactions.
+Provides the user-facing interface for movie discovery, recommendations, ratings, watchlists, and account-related functionality.
 
-### 2. Recommendation Algorithms
+**FastAPI Backend**
 
-**Popularity-Based Recommendation**
+Handles API requests, authentication, application logic, and communication between the frontend, database, and recommendation components.
 
-Establishes baseline recommendations using movie popularity and rating information.
+**PostgreSQL**
 
-**Content-Based Filtering**
+Stores persistent application data, including user-related information and interactions.
 
-Uses movie metadata and TF-IDF representations to identify movies with similar content.
+**Machine Learning Components**
 
-**Item-Based Collaborative Filtering**
+Contain the trained recommendation models and supporting artifacts used to generate recommendations.
 
-Uses user-rating patterns to identify relationships between movies and recommend items based on collaborative behaviour.
+**Docker Compose**
 
-**TruncatedSVD**
+Defines and runs the application's services together in a consistent local environment.
 
-Applies matrix factorization to learn lower-dimensional representations of the user-item interaction matrix and capture latent preference patterns.
+---
 
-**Hybrid Recommendation**
+## Application Workflow
 
-Combines collaborative, content-based, and latent-factor recommendation signals to improve recommendation relevance.
+The following describes how the main application components interact.
 
-### 3. Model Evaluation
+### User Authentication
 
-Models are compared using:
+```text
+User
+ |
+ v
+Streamlit Login / Registration
+ |
+ v
+FastAPI Authentication Endpoint
+ |
+ v
+Password Verification / Account Creation
+ |
+ v
+PostgreSQL
+ |
+ v
+Authentication Token
+ |
+ v
+Authenticated Application Session
+```
 
-- Precision@10
-- Recall@10
-- NDCG@10
-- Hit Rate@10
-- Novelty
-- Catalog Coverage
+Passwords are protected using Argon2 hashing, and JWT-based authentication is used for authenticated requests.
 
-The evaluation process also includes validation-based model selection and paired bootstrap comparisons for assessing differences between recommendation approaches.
+### Recommendation Request
 
-## Application Features
+```text
+User Opens Recommendations
+           |
+           v
+Frontend Sends API Request
+           |
+           v
+FastAPI Backend
+           |
+           v
+Recommendation Service
+           |
+           v
+Loads / Uses Model Artifacts
+           |
+           v
+Generates Ranked Movie Results
+           |
+           v
+Backend Returns Response
+           |
+           v
+Frontend Displays Recommendations
+```
 
-### Home
-A personalized entry point for discovering movies and accessing recommendations.
+### User Interactions
 
-### Discover Movies
-Browse and explore movies through the application interface.
+Movie ratings and watchlist operations are handled through the application backend and persisted in PostgreSQL.
 
-### Personalized Recommendations
-Access recommendations generated by the recommendation system.
+This keeps user-specific application data separate from the offline recommendation model artifacts.
 
-### Movie Details
-View available movie information and interact with movie-related features.
-
-### Watchlist and Ratings
-Manage saved movies and personal ratings.
-
-### Recommendation Insights
-Explore recommendation-related information and model insights exposed by the application.
-
-### User Profile
-Access account and user-specific application features.
+---
 
 ## Technology Stack
 
-| Component | Technologies |
-|---|---|
-| Programming Language | Python |
-| Machine Learning | Scikit-learn, NumPy, SciPy |
-| Data Processing | Pandas, PyArrow |
-| Recommendation Models | TF-IDF, Collaborative Filtering, TruncatedSVD |
-| Backend | FastAPI |
-| Frontend | Streamlit |
-| Database | PostgreSQL |
-| Authentication | JWT, Argon2 |
-| Model Persistence | Joblib, NumPy |
-| Containerization | Docker, Docker Compose |
-| Testing | Pytest |
+| Layer | Technology | Purpose |
+|---|---|---|
+| Language | Python | ML pipeline and backend |
+| Data Processing | Pandas, NumPy, PyArrow | Data preparation and processing |
+| Machine Learning | Scikit-learn, SciPy | Recommendation algorithms |
+| Text Representation | TF-IDF | Content-based movie similarity |
+| Matrix Factorization | TruncatedSVD | Latent user-item patterns |
+| Backend | FastAPI | API development |
+| Frontend | Streamlit | Application interface |
+| Database | PostgreSQL | Persistent application data |
+| Authentication | JWT, Argon2 | Secure authentication |
+| Model Persistence | Joblib, NumPy | Saving model artifacts |
+| Containerization | Docker, Docker Compose | Service orchestration |
+| Testing | Pytest | Automated testing |
+
+---
 
 ## Project Structure
 
@@ -182,8 +434,7 @@ CINEWISE/
 ├── app/
 │   ├── backend/
 │   │   ├── main.py
-│   │   ├── ...
-│   │   └──
+│   │   └── ...
 │   │
 │   └── frontend/
 │       ├── Home.py
@@ -196,6 +447,8 @@ CINEWISE/
 │   └── processed/
 │
 ├── models/
+│
+├── notebooks/
 │
 ├── reports/
 │   └── final_evaluation.json
@@ -212,7 +465,9 @@ CINEWISE/
 └── README.md
 ```
 
-*The structure above is a high-level overview; individual modules and supporting files are omitted for readability.*
+*This is a high-level project structure. Individual implementation modules and supporting files are omitted.*
+
+---
 
 ## Running Locally
 
@@ -231,78 +486,105 @@ cd CINEWISE
 
 ### 2. Configure Environment Variables
 
+Create a local environment file:
+
+**Windows PowerShell**
+
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Update the environment variables in `.env`, including the database password and JWT secret.
+Update the required values in `.env`, including the PostgreSQL password and JWT secret.
+
+Do not commit your actual `.env` file.
 
 ### 3. Start the Application
+
+Make sure Docker Desktop is running, then execute:
 
 ```bash
 docker compose up --build
 ```
 
-### 4. Access the Application
+Docker Compose starts the PostgreSQL database, FastAPI backend, and Streamlit frontend according to the project configuration.
 
-| Service | URL |
+### 4. Open CINEWISE
+
+| Service | Local Address |
 |---|---|
-| Streamlit Frontend | http://localhost:8501 |
-| FastAPI Backend | http://localhost:8000 |
+| Frontend | http://localhost:8501 |
+| Backend API | http://localhost:8000 |
 | API Documentation | http://localhost:8000/docs |
 
-*These are the expected local service addresses; they assume the corresponding ports are configured in Docker Compose.*
+*The addresses assume the corresponding ports are configured in Docker Compose.*
+
+---
 
 ## Testing
 
-Run the automated test suite from the project root:
+CINEWISE includes automated tests for backend and machine learning functionality.
+
+Run the test suite from the project root:
 
 ```bash
 pytest
 ```
 
-The project has previously passed its backend and ML regression suite with **21 passed tests**.
+The previously executed backend and ML regression suite passed:
 
-## Design Decisions and Trade-offs
+**21 tests passed.**
 
-A few important engineering decisions shaped this project:
-
-- **Sparse representations:** Used to handle large user-item interaction data more efficiently.
-- **Offline model training:** Keeps computationally intensive model fitting separate from application requests.
-- **Hybrid recommendations:** Combines complementary recommendation signals instead of relying on one algorithm.
-- **PostgreSQL persistence:** Separates persistent user data from offline model artifacts.
-- **FastAPI and Streamlit:** Keeps backend services and user interface responsibilities separate without introducing unnecessary frontend complexity.
-- **Docker Compose:** Provides a consistent way to run the application services together.
-
-## Limitations and Future Improvements
-
-CINEWISE is an evolving project. Some areas that can be improved include:
-
-- Better handling of cold-start users and movies.
-- Improving recommendation diversity without sacrificing relevance.
-- Incorporating richer movie metadata, such as plot descriptions and additional contextual signals.
-- Adding more extensive live integration and end-to-end tests.
-- Deploying the complete application to a cloud environment.
-- Monitoring recommendation quality as new user interactions become available.
-
-## Dataset
-
-This project uses the **MovieLens 32M dataset** provided by GroupLens.
-
-Dataset: https://grouplens.org/datasets/movielens/32m/
-
-The raw dataset is not included in this repository due to its size.
-
-## Author
-
-**Apoorva Shree**
-
-B.Tech — Artificial Intelligence & Data Engineering  
-IIIT Kota
-
-GitHub: [https://github.com/apoorva-shree]  
-LinkedIn: [www.linkedin.com/in/apoorvashree]
+The tests cover application and recommendation-system functionality. This result should not be interpreted as a completed live-browser end-to-end test.
 
 ---
 
-*Built as an end-to-end machine learning and software engineering project to explore recommendation algorithms, model evaluation, backend development, and application integration.*
+## Limitations and Future Improvements
+
+CINEWISE provides an end-to-end foundation, but several areas can be improved.
+
+**Recommendation Quality and Diversity**
+- Explore methods to improve catalog coverage without significantly reducing recommendation relevance.
+- Investigate additional hybrid weighting strategies.
+
+**Cold-Start Problem**
+- Improve recommendations for users with little or no rating history.
+- Explore additional movie metadata and onboarding preferences.
+
+**Movie Metadata**
+- Integrate richer movie descriptions and contextual metadata to improve content-based recommendations.
+
+**Deployment and Reliability**
+- Deploy the application to a cloud environment.
+- Add more extensive browser-based end-to-end testing.
+- Introduce monitoring for API performance and recommendation quality.
+
+**Model Improvements**
+- Explore additional latent-factor approaches and recommendation strategies.
+- Evaluate model performance as new user interactions become available.
+
+---
+
+## Dataset and Acknowledgements
+
+CINEWISE uses the **MovieLens 32M dataset**, provided by GroupLens Research.
+
+Dataset: https://grouplens.org/datasets/movielens/32m/
+
+The dataset contains movie-rating interactions and associated movie information.
+
+Raw dataset files are excluded from version control because of their size.
+
+---
+
+## Author
+
+**Apoorva Shree**  
+B.Tech — Artificial Intelligence & Data Engineering  
+IIIT Kota
+
+GitHub: [GitHub Profile](YOUR_GITHUB_URL)  
+LinkedIn: [LinkedIn Profile](YOUR_LINKEDIN_URL)
+
+---
+
+* CINEWISE — Exploring the intersection of machine learning, recommendation systems, and full-stack software engineering.*
