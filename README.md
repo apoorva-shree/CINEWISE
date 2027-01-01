@@ -192,10 +192,10 @@ CINEWISE uses **TF-IDF (Term Frequency–Inverse Document Frequency)** to repres
 
 Cosine similarity measures the similarity between movie representations.
 
-\[
+$$
 \operatorname{Similarity}(A,B)=
 \frac{A\cdot B}{\|A\|\|B\|}
-\]
+$$
 
 Movies with more similar feature representations receive higher similarity scores.
 
