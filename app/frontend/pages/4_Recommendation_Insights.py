@@ -15,7 +15,7 @@ from client import (
     render_section_header,
 )
 
-user = init_page("Recommendation Insights — CINEWISE", "📊")
+user = init_page("Recommendation Insights — WATCHNEXT", "📊")
 
 render_section_header(
     "Insights & Analytics",

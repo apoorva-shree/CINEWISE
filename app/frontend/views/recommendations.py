@@ -13,7 +13,7 @@ from client import (
     strategy_label,
 )
 
-user = init_page("Recommendations — CINEWISE", "✨")
+user = init_page("Recommendations — WATCHNEXT", "✨")
 if not user:
     st.info("Please sign in to view personalized recommendations.")
     st.stop()

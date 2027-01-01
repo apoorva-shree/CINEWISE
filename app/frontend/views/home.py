@@ -16,9 +16,9 @@ from client import (
     strategy_label,
 )
 
-user = init_page("Home — CINEWISE", "🎬")
+user = init_page("Home — WATCHNEXT", "🎬")
 if not user:
-    st.info("Please sign in on the main CINEWISE page.")
+    st.info("Please sign in on the main WATCHNEXT page.")
     st.stop()
 
 ok_h, health = api_request("GET", "/health")

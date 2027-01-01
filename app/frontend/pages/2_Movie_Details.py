@@ -17,7 +17,7 @@ from client import (
     strategy_label,
 )
 
-user = init_page("Movie Details — CINEWISE", "🎞️")
+user = init_page("Movie Details — WATCHNEXT", "🎞️")
 
 default_id = int(st.session_state.get("selected_movie_id", 2571))  # Default: The Matrix (1999)
 with st.expander("Jump to movie by ID", expanded=False):

@@ -3,14 +3,43 @@
 from __future__ import annotations
 
 import html
+import json
 import os
+from pathlib import Path
 from typing import Any
 
 import requests
 import streamlit as st
+from dotenv import load_dotenv
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+_PROJECT_ROOT = Path(__file__).resolve().parents[2]
+load_dotenv(_PROJECT_ROOT / ".env", override=False)
 
 API_BASE_URL = os.getenv("CINEWISE_API_URL", "http://localhost:8000").rstrip("/")
 TMDB_API_KEY = os.getenv("TMDB_API_KEY", "").strip()
+TMDB_CACHE_PATH = _PROJECT_ROOT / "data" / "processed" / "tmdb_cache.json"
+_tmdb_cache: dict[str, dict[str, str]] | None = None
+_tmdb_session: requests.Session | None = None
+
+
+def _get_tmdb_session() -> requests.Session:
+    """Pooled HTTPS session with retry/backoff for transient TMDB connection resets."""
+    global _tmdb_session
+    if _tmdb_session is None:
+        s = requests.Session()
+        retry = Retry(
+            total=4,
+            connect=3,
+            read=3,
+            backoff_factor=0.35,
+            status_forcelist=[429, 500, 502, 503, 504],
+            allowed_methods=["GET"],
+        )
+        s.mount("https://", HTTPAdapter(max_retries=retry))
+        _tmdb_session = s
+    return _tmdb_session
 
 # ---------------------------------------------------------------------------
 # Phase 2 Design System Tokens
@@ -328,16 +357,16 @@ CINEMATIC_CSS = f"""
         margin: 1.4rem 0;
     }}
 
-    /* Phase 3: Split-screen landing page */
+    /* Phase 3 (Upgraded): Premium split-screen landing page */
     .cw-brand {{
         display: inline-flex;
         align-items: center;
-        gap: 0.5rem;
+        gap: 0.55rem;
         font-weight: 800;
-        font-size: 1.45rem;
+        font-size: 1.55rem;
         letter-spacing: -0.03em;
         color: var(--cw-text);
-        margin-bottom: 0.35rem;
+        margin-bottom: 0.55rem;
     }}
     .cw-brand-dot {{
         width: 10px;
@@ -346,41 +375,87 @@ CINEMATIC_CSS = f"""
         background: var(--cw-accent);
         display: inline-block;
     }}
-    .cw-landing-title {{
-        font-size: 2.15rem;
-        font-weight: 800;
-        line-height: 1.15;
-        letter-spacing: -0.03em;
-        color: var(--cw-text);
-        margin: 0.35rem 0 0.65rem 0;
-    }}
-    .cw-landing-sub {{
-        font-size: 0.96rem;
-        line-height: 1.55;
-        color: var(--cw-text-secondary);
-        margin: 0 0 1.25rem 0;
+    .cw-landing-tagline {{
+        font-size: 1.55rem;
+        font-weight: 600;
+        line-height: 1.28;
+        letter-spacing: -0.02em;
+        color: #E4E4E7;
+        margin: 0 0 1.35rem 0;
         max-width: 440px;
     }}
-    .cw-auth-panel {{
-        background: var(--cw-bg-secondary);
-        border: 1px solid var(--cw-border);
-        border-radius: 14px;
-        padding: 1.45rem 1.6rem 1.2rem 1.6rem;
+    /* Genuine elevated floating auth card (wraps Streamlit widgets via container key) */
+    .st-key-cw_auth_card {{
+        background: #14141C;
+        border: 1px solid #2C2C38;
+        border-radius: 16px;
+        padding: 1.5rem 1.65rem 1.3rem 1.65rem;
+        box-shadow: 0 22px 54px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.02);
+        max-width: 460px;
+    }}
+    .st-key-cw_auth_card [data-baseweb="tab-list"] {{
+        gap: 0.25rem;
+        border-bottom: 1px solid #262632;
+        margin-bottom: 0.65rem;
+    }}
+    .st-key-cw_auth_card [data-baseweb="tab"] {{
+        padding: 0.45rem 0.95rem;
+        font-size: 0.9rem;
+        color: var(--cw-text-secondary);
+        border-radius: 8px 8px 0 0;
+    }}
+    .st-key-cw_auth_card [aria-selected="true"][data-baseweb="tab"] {{
+        color: var(--cw-text) !important;
+        font-weight: 700;
+        background: rgba(232, 93, 93, 0.08);
+    }}
+    .st-key-cw_auth_card [data-baseweb="tab-highlight"] {{
+        background-color: var(--cw-accent) !important;
+        height: 2px !important;
+    }}
+    .st-key-cw_auth_card [data-testid="stForm"] {{
+        border: none;
+        padding: 0.25rem 0 0 0;
+    }}
+    .st-key-cw_auth_card .stTextInput label,
+    .st-key-cw_auth_card [data-testid="stMultiSelect"] label {{
+        color: #D4D4D8 !important;
+        font-size: 0.82rem !important;
+        font-weight: 500 !important;
+    }}
+    .st-key-cw_auth_card .stTextInput input {{
+        background-color: #0E0E14 !important;
+        border: 1px solid #2A2A36 !important;
+        padding: 0.62rem 0.78rem !important;
+        font-size: 0.92rem !important;
+    }}
+    .st-key-cw_auth_card .stTextInput input:focus {{
+        border-color: var(--cw-accent) !important;
+        background-color: #111118 !important;
+        box-shadow: 0 0 0 2px rgba(232, 93, 93, 0.22) !important;
+    }}
+    .st-key-cw_auth_card [data-testid="stFormSubmitButton"] > button {{
+        padding: 0.62rem 1rem !important;
+        font-size: 0.94rem !important;
+        font-weight: 600 !important;
+        margin-top: 0.35rem;
+        border-radius: 9px !important;
     }}
     .cw-stat-row {{
         display: flex;
         flex-wrap: wrap;
-        gap: 1.1rem;
+        gap: 1.25rem;
         margin-top: 1.15rem;
-        padding-top: 0.9rem;
+        padding-top: 0.85rem;
         border-top: 1px solid var(--cw-border-subtle);
+        max-width: 460px;
     }}
     .cw-stat-item {{
         display: flex;
         flex-direction: column;
     }}
     .cw-stat-val {{
-        font-size: 0.98rem;
+        font-size: 0.94rem;
         font-weight: 700;
         color: var(--cw-text);
     }}
@@ -388,6 +463,77 @@ CINEMATIC_CSS = f"""
         font-size: 0.72rem;
         color: var(--cw-text-muted);
     }}
+
+    /* Unified cinematic poster mosaic wall (single cohesive composition) */
+    .cw-mosaic-shell {{
+        position: relative;
+        border-radius: 18px;
+        overflow: hidden;
+        background: #0D0D12;
+        border: 1px solid #20202A;
+        box-shadow: 0 26px 64px rgba(0, 0, 0, 0.62);
+        height: 610px;
+    }}
+    .cw-mosaic-grid {{
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-rows: repeat(4, minmax(0, 1fr));
+        gap: 6px;
+        width: 100%;
+        height: 100%;
+        padding: 6px;
+        box-sizing: border-box;
+    }}
+    .cw-mosaic-tile {{
+        position: relative;
+        overflow: hidden;
+        border-radius: 6px;
+        background: linear-gradient(155deg, #1B1B24 0%, #111117 65%, #231317 100%);
+    }}
+    .cw-mosaic-tile img {{
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        filter: saturate(0.95) contrast(1.04);
+    }}
+    .cw-mosaic-tile-fallback {{
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: flex-end;
+        padding: 0.55rem;
+        box-sizing: border-box;
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: rgba(245, 245, 245, 0.78);
+    }}
+    /* Asymmetric feature spans for cinematic wall variety (12-14 tiles fill 16 cells) */
+    .cw-m-span-hero {{ grid-column: span 2; grid-row: span 2; }}
+    .cw-m-span-tall {{ grid-row: span 2; }}
+    .cw-m-span-wide {{ grid-column: span 2; }}
+    /* Cohesive dark cinematic overlay + subtle left-edge blend into page background */
+    .cw-mosaic-vignette {{
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+            linear-gradient(90deg, rgba(11, 11, 15, 0.58) 0%, rgba(11, 11, 15, 0.12) 28%, rgba(11, 11, 15, 0.08) 100%),
+            linear-gradient(180deg, rgba(11, 11, 15, 0.25) 0%, rgba(11, 11, 15, 0.04) 40%, rgba(11, 11, 15, 0.62) 100%);
+    }}
+    .cw-mosaic-caption {{
+        position: absolute;
+        left: 16px;
+        bottom: 12px;
+        pointer-events: none;
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: rgba(245, 245, 245, 0.68);
+    }}
+
+    /* Authenticated poster tile cards (unchanged for Home/Discover/Watchlist/Details) */
     .cw-collage {{
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -636,7 +782,7 @@ def render_footer() -> None:
         """
         <div class="cw-footer">
             <div>
-                <div class="cw-footer-brand">CINEWISE</div>
+                <div class="cw-footer-brand">WATCHNEXT</div>
                 <div>ML-powered movie discovery and personalized recommendations built on MovieLens 32M.</div>
             </div>
             <div>
@@ -645,7 +791,7 @@ def render_footer() -> None:
             </div>
             <div style="text-align:right;">
                 <div class="cw-footer-meta">Data: GroupLens MovieLens 32M</div>
-                <div class="cw-footer-meta">© CINEWISE · Portfolio Engineering Project</div>
+                <div class="cw-footer-meta">© WATCHNEXT · Portfolio Engineering Project</div>
             </div>
         </div>
         """,
@@ -766,44 +912,139 @@ def fetch_genres() -> list[str]:
     ]
 
 
-@st.cache_data(ttl=86400, show_spinner=False)
-def fetch_tmdb_poster(tmdb_id: str | None) -> str | None:
-    """Optionally resolve poster URL from TMDB if TMDB_API_KEY is configured."""
-    if not TMDB_API_KEY or not tmdb_id:
-        return None
-    try:
-        r = requests.get(
-            f"https://api.themoviedb.org/3/movie/{tmdb_id}",
-            params={"api_key": TMDB_API_KEY},
-            timeout=3.0,
-        )
-        if r.status_code == 200:
-            poster_path = r.json().get("poster_path")
-            if poster_path:
-                return f"https://image.tmdb.org/t/p/w342{poster_path}"
-    except requests.RequestException:
-        return None
-    return None
+def _clean_tmdb_id(tmdb_id: Any) -> str:
+    if tmdb_id is None:
+        return ""
+    s = str(tmdb_id).strip()
+    if s.endswith(".0"):
+        s = s[:-2]
+    return s if s.isdigit() else ""
 
 
-@st.cache_data(ttl=86400, show_spinner=False)
-def fetch_tmdb_backdrop(tmdb_id: str | None) -> str | None:
-    """Optionally resolve widescreen backdrop URL from TMDB if TMDB_API_KEY is configured."""
-    if not TMDB_API_KEY or not tmdb_id:
-        return None
+def _load_tmdb_cache() -> dict[str, dict[str, str]]:
+    global _tmdb_cache
+    if _tmdb_cache is None:
+        try:
+            if TMDB_CACHE_PATH.exists():
+                raw = json.loads(TMDB_CACHE_PATH.read_text(encoding="utf-8"))
+                _tmdb_cache = raw if isinstance(raw, dict) else {}
+            else:
+                _tmdb_cache = {}
+        except (OSError, ValueError):
+            _tmdb_cache = {}
+    return _tmdb_cache
+
+
+def _save_tmdb_cache(cache: dict[str, dict[str, str]]) -> None:
     try:
-        r = requests.get(
-            f"https://api.themoviedb.org/3/movie/{tmdb_id}",
-            params={"api_key": TMDB_API_KEY},
-            timeout=3.0,
-        )
-        if r.status_code == 200:
-            backdrop_path = r.json().get("backdrop_path")
-            if backdrop_path:
-                return f"https://image.tmdb.org/t/p/w1280{backdrop_path}"
+        TMDB_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+        TMDB_CACHE_PATH.write_text(json.dumps(cache), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def _clean_imdb_id(imdb_id: Any) -> str:
+    if imdb_id is None:
+        return ""
+    s = str(imdb_id).strip().removeprefix("tt")
+    return s if s.isdigit() else ""
+
+
+def _fetch_tmdb_paths(tmdb_id: str | None, imdb_id: str | None = None) -> dict[str, str]:
+    """Fetch and locally cache poster_path/backdrop_path, verifying IMDb ID when provided."""
+    tid = _clean_tmdb_id(tmdb_id)
+    iid = _clean_imdb_id(imdb_id)
+    if not tid and not iid:
+        return {"poster_path": "", "backdrop_path": ""}
+
+    cache = _load_tmdb_cache()
+    # If a verified IMDb-keyed correction exists, prefer it
+    if iid and f"imdb:{iid}" in cache:
+        return cache[f"imdb:{iid}"]
+    if tid and tid in cache and cache[tid].get("poster_path"):
+        cached_iid = cache[tid].get("imdb_id", "")
+        if not iid or not cached_iid or cached_iid == iid:
+            return cache[tid]
+
+    if not TMDB_API_KEY:
+        return cache.get(tid, {"poster_path": "", "backdrop_path": ""})
+
+    # Support both TMDB v3 API key and v4 read-access Bearer token
+    if TMDB_API_KEY.startswith("eyJ") and len(TMDB_API_KEY) > 40:
+        req_params: dict[str, str] = {}
+        req_headers = {"Authorization": f"Bearer {TMDB_API_KEY}"}
+    else:
+        req_params = {"api_key": TMDB_API_KEY}
+        req_headers = {}
+
+    sess = _get_tmdb_session()
+    try:
+        if tid:
+            r = sess.get(
+                f"https://api.themoviedb.org/3/movie/{tid}",
+                params=req_params,
+                headers=req_headers,
+                timeout=6.0,
+            )
+            if r.status_code == 200:
+                payload = r.json()
+                returned_iid = _clean_imdb_id(payload.get("imdb_id"))
+                # Guard against wrong MovieLens tmdbId mapping by checking IMDb ID match
+                if not iid or not returned_iid or returned_iid == iid:
+                    entry = {
+                        "poster_path": str(payload.get("poster_path") or ""),
+                        "backdrop_path": str(payload.get("backdrop_path") or ""),
+                        "imdb_id": returned_iid,
+                    }
+                    cache[tid] = entry
+                    _save_tmdb_cache(cache)
+                    return entry
+
+        # Fallback: resolve exact movie via TMDB /find using verified IMDb ID
+        if iid:
+            rf = sess.get(
+                f"https://api.themoviedb.org/3/find/tt{iid}",
+                params={**req_params, "external_source": "imdb_id"},
+                headers=req_headers,
+                timeout=6.0,
+            )
+            if rf.status_code == 200:
+                hits = rf.json().get("movie_results") or []
+                if hits:
+                    hit = hits[0]
+                    entry = {
+                        "poster_path": str(hit.get("poster_path") or ""),
+                        "backdrop_path": str(hit.get("backdrop_path") or ""),
+                        "imdb_id": iid,
+                    }
+                    cache[f"imdb:{iid}"] = entry
+                    _save_tmdb_cache(cache)
+                    return entry
+            entry = {"poster_path": "", "backdrop_path": "", "imdb_id": iid}
+            cache[f"imdb:{iid}"] = entry
+            _save_tmdb_cache(cache)
+            return entry
+
+        if tid and r.status_code == 404:
+            entry = {"poster_path": "", "backdrop_path": ""}
+            cache[tid] = entry
+            _save_tmdb_cache(cache)
+            return entry
     except requests.RequestException:
-        return None
-    return None
+        pass
+    return {"poster_path": "", "backdrop_path": ""}
+
+
+def fetch_tmdb_poster(tmdb_id: str | None, imdb_id: str | None = None) -> str | None:
+    """Resolve poster URL from local cache or TMDB API when TMDB_API_KEY is configured."""
+    path = _fetch_tmdb_paths(tmdb_id, imdb_id=imdb_id).get("poster_path", "")
+    return f"https://image.tmdb.org/t/p/w342{path}" if path else None
+
+
+def fetch_tmdb_backdrop(tmdb_id: str | None, imdb_id: str | None = None) -> str | None:
+    """Resolve widescreen backdrop URL from local cache or TMDB API."""
+    path = _fetch_tmdb_paths(tmdb_id, imdb_id=imdb_id).get("backdrop_path", "")
+    return f"https://image.tmdb.org/t/p/w1280{path}" if path else None
 
 
 def render_poster_tile(
@@ -827,12 +1068,12 @@ def render_poster_tile(
         else f'<div class="cw-poster-top-meta">{top_genre} · {year}</div>'
     )
 
-    poster_url = fetch_tmdb_poster(movie.get("tmdb_id"))
+    poster_url = fetch_tmdb_poster(movie.get("tmdb_id"), movie.get("imdb_id"))
     if poster_url:
         safe_url = html.escape(poster_url, quote=True)
         tile_html = (
             f'<div class="cw-poster-tile">'
-            f'<img src="{safe_url}" alt="{title}" loading="lazy" />'
+            f'<img src="{safe_url}" alt="{title}" loading="lazy" onerror="this.style.display=\'none\';" />'
             f'<div class="cw-poster-scrim"></div>'
             f'<div class="cw-poster-caption">'
             f'<div class="cw-poster-title">{title}</div>'
@@ -976,49 +1217,97 @@ def _render_auth_forms(key_prefix: str = "sidebar") -> None:
                     st.error(res)
 
 
-def _render_poster_collage(popular_items: list[dict[str, Any]]) -> None:
-    """Render a 3x3 cinematic collage from real API movie data (optional TMDB posters)."""
-    tiles: list[str] = []
-    for item in popular_items[:9]:
-        movie = item.get("movie", {})
-        title = html.escape(str(movie.get("title_clean") or movie.get("title") or ""))
-        year = str(movie.get("year") or "—")
-        genres = movie.get("genres") or []
-        top_genre = html.escape(str(genres[0])) if genres else "Film"
-        rating = f"{float(movie.get('mean_rating', 0)):.1f}★"
-        votes = f"{int(movie.get('rating_count', 0)):,}"
+@st.cache_data(ttl=3600, show_spinner=False)
+def _fetch_landing_collage_movies() -> list[dict[str, Any]]:
+    """Dynamically fetch recent, highest-rated catalog movies with sensible vote thresholds."""
+    candidates: list[dict[str, Any]] = []
+    seen_ids: set[int] = set()
+    for yr_min, min_votes in ((2018, 500), (2015, 250)):
+        ok, payload = api_request(
+            "GET",
+            "/api/v1/movies",
+            params={
+                "year_min": yr_min,
+                "year_max": 2023,
+                "min_votes": min_votes,
+                "sort": "rating",
+                "page": 1,
+                "page_size": 30,
+            },
+        )
+        if ok and isinstance(payload, dict):
+            for mv in payload.get("items", []):
+                mid = int(mv.get("movie_id", -1))
+                if mid not in seen_ids:
+                    seen_ids.add(mid)
+                    candidates.append(mv)
+        if len(candidates) >= 16:
+            break
 
-        poster_url = fetch_tmdb_poster(movie.get("tmdb_id"))
+    # Prioritize movies with available posters & diverse primary genres (max 3 per genre first)
+    with_posters: list[dict[str, Any]] = []
+    without_posters: list[dict[str, Any]] = []
+    for mv in candidates:
+        p_url = fetch_tmdb_poster(mv.get("tmdb_id"), mv.get("imdb_id"))
+        if p_url:
+            mv_copy = dict(mv)
+            mv_copy["_poster_url"] = p_url
+            with_posters.append(mv_copy)
+        else:
+            without_posters.append(mv)
+
+    selected: list[dict[str, Any]] = []
+    genre_counts: dict[str, int] = {}
+    overflow: list[dict[str, Any]] = []
+    for mv in with_posters + without_posters:
+        genres = mv.get("genres") or ["Other"]
+        g0 = str(genres[0])
+        if genre_counts.get(g0, 0) < 3 and len(selected) < 12:
+            selected.append(mv)
+            genre_counts[g0] = genre_counts.get(g0, 0) + 1
+        else:
+            overflow.append(mv)
+    for mv in overflow:
+        if len(selected) >= 12:
+            break
+        selected.append(mv)
+    return selected[:12]
+
+
+def _render_poster_collage(movies: list[dict[str, Any]]) -> None:
+    """Render ONE unified cinematic poster mosaic wall (4x4 grid, 12 varied tiles)."""
+    # 12 tiles summing to 16 cells (1 hero 2x2 + 1 wide 2x1 + 10 standard 1x1? = 4+2+10 = 16!)
+    span_classes = [
+        "cw-m-span-hero",  # 4 cells
+        "", "", "", "",    # 4 cells
+        "", "cw-m-span-wide", "",  # 4 cells
+        "", "", "", "",    # 4 cells
+    ]
+    tiles: list[str] = []
+    for idx, movie in enumerate(movies[:12]):
+        title = html.escape(str(movie.get("title_clean") or movie.get("title") or ""))
+        span = span_classes[idx] if idx < len(span_classes) else ""
+        poster_url = movie.get("_poster_url") or fetch_tmdb_poster(movie.get("tmdb_id"), movie.get("imdb_id"))
         if poster_url:
             safe_url = html.escape(poster_url, quote=True)
-            tiles.append(
-                f'<div class="cw-poster-tile">'
-                f'<img src="{safe_url}" alt="{title}" loading="lazy" />'
-                f'<div class="cw-poster-scrim"></div>'
-                f'<div class="cw-poster-caption">'
-                f'<div class="cw-poster-title">{title}</div>'
-                f'<div class="cw-poster-sub">{year} · {rating} · {top_genre}</div>'
-                f'</div>'
-                f'</div>'
-            )
+            inner = f'<img src="{safe_url}" alt="{title}" loading="lazy" onerror="this.style.display=\'none\';" />'
         else:
-            tiles.append(
-                f'<div class="cw-poster-tile cw-poster-tile-typo">'
-                f'<div class="cw-poster-top-meta">{top_genre} · {year}</div>'
-                f'<div class="cw-poster-caption">'
-                f'<div class="cw-poster-title">{title}</div>'
-                f'<div class="cw-poster-sub">{rating} · {votes} votes</div>'
-                f'</div>'
-                f'</div>'
-            )
+            inner = f'<div class="cw-mosaic-tile-fallback">{title}</div>'
+        tiles.append(f'<div class="cw-mosaic-tile {span}">{inner}</div>')
 
     if tiles:
-        st.markdown(f'<div class="cw-collage">{"".join(tiles)}</div>', unsafe_allow_html=True)
+        st.markdown(
+            f'<div class="cw-mosaic-shell">'
+            f'<div class="cw-mosaic-grid">{"".join(tiles)}</div>'
+            f'<div class="cw-mosaic-vignette"></div>'
+            f'<div class="cw-mosaic-caption">Top-rated recent releases</div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
 
 
 def render_landing_page(backend_ok: bool, backend_msg: Any = None) -> None:
-    """Phase 3 split-screen landing page for unauthenticated users."""
-    # Hide duplicate sidebar auth panel while on the dedicated landing screen
+    """Premium split-screen landing page for unauthenticated users."""
     st.markdown(
         """
         <style>
@@ -1029,18 +1318,13 @@ def render_landing_page(backend_ok: bool, backend_msg: Any = None) -> None:
         unsafe_allow_html=True,
     )
 
-    col_left, col_right = st.columns([1.0, 1.15], gap="large")
+    col_left, col_right = st.columns([0.92, 1.28], gap="large")
 
     with col_left:
         st.markdown(
             """
-            <div class="cw-brand"><span class="cw-brand-dot"></span>CINEWISE</div>
-            <h1 class="cw-landing-title">Smarter movie discovery, powered by real ML.</h1>
-            <p class="cw-landing-sub">
-                Personalized recommendations combining Item-Based Collaborative Filtering,
-                TruncatedSVD latent factors, and confidence-gated TF-IDF metadata —
-                with clear explanations for every pick.
-            </p>
+            <div class="cw-brand"><span class="cw-brand-dot"></span>WATCHNEXT</div>
+            <h1 class="cw-landing-tagline">Your next great watch is waiting.</h1>
             """,
             unsafe_allow_html=True,
         )
@@ -1048,24 +1332,19 @@ def render_landing_page(backend_ok: bool, backend_msg: Any = None) -> None:
         if not backend_ok:
             st.warning(f"Backend API is currently unreachable: {backend_msg}")
 
-        st.markdown('<div class="cw-auth-panel">', unsafe_allow_html=True)
-        _render_auth_forms(key_prefix="landing")
-        st.markdown("</div>", unsafe_allow_html=True)
+        with st.container(key="cw_auth_card"):
+            _render_auth_forms(key_prefix="landing")
 
         st.markdown(
             """
             <div class="cw-stat-row">
                 <div class="cw-stat-item">
                     <span class="cw-stat-val">87,585</span>
-                    <span class="cw-stat-lbl">Movies indexed</span>
+                    <span class="cw-stat-lbl">Films indexed</span>
                 </div>
                 <div class="cw-stat-item">
                     <span class="cw-stat-val">32M</span>
-                    <span class="cw-stat-lbl">MovieLens ratings</span>
-                </div>
-                <div class="cw-stat-item">
-                    <span class="cw-stat-val">Hybrid + SVD</span>
-                    <span class="cw-stat-lbl">Explained rankings</span>
+                    <span class="cw-stat-lbl">Ratings analyzed</span>
                 </div>
             </div>
             """,
@@ -1074,25 +1353,19 @@ def render_landing_page(backend_ok: bool, backend_msg: Any = None) -> None:
 
     with col_right:
         if backend_ok:
-            ok_pop, pop_items = api_request(
-                "GET",
-                "/api/v1/recommendations/popular",
-                params={"k": 9, "strategy": "count"},
-            )
-            if ok_pop and isinstance(pop_items, list) and pop_items:
-                _render_poster_collage(pop_items)
-                if not TMDB_API_KEY:
-                    st.caption("Showing live MovieLens 32M top-rated catalog tiles. Set `TMDB_API_KEY` to enable poster artwork.")
+            collage_movies = _fetch_landing_collage_movies()
+            if collage_movies:
+                _render_poster_collage(collage_movies)
             else:
                 st.info("Could not load catalog preview right now.")
         else:
-            st.info("Start the FastAPI backend to load live catalog artwork and sign in.")
+            st.info("Start the FastAPI backend to load live cinema artwork and sign in.")
 
 
 def render_auth_sidebar() -> dict[str, Any] | None:
     """Render sidebar login/register or active account summary; returns user dict if signed in."""
     with st.sidebar:
-        st.markdown("## 🎬 CINEWISE")
+        st.markdown("## 🎬 WATCHNEXT")
         st.caption("ML Movie Discovery Platform")
 
         user = st.session_state.get("user")

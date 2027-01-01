@@ -7,7 +7,7 @@ import streamlit as st
 
 from client import api_request, init_page, render_poster_tile, render_section_header
 
-user = init_page("Watchlist & Ratings — CINEWISE", "📌")
+user = init_page("Watchlist & Ratings — WATCHNEXT", "📌")
 render_section_header("Watchlist & Ratings", "Manage saved movies, watched status, ratings, and activity.")
 
 if not user:

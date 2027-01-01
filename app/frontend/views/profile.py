@@ -6,7 +6,7 @@ import streamlit as st
 
 from client import api_request, fetch_genres, init_page, render_section_header
 
-user = init_page("Profile — CINEWISE", "👤")
+user = init_page("Profile — WATCHNEXT", "👤")
 if not user:
     st.info("Please sign in to view your profile.")
     st.stop()
