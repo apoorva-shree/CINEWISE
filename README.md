@@ -99,6 +99,7 @@ The application combines machine learning recommendations with user-facing featu
 | Database | PostgreSQL |
 | Recommendation Engine | Python / Scikit-learn |
 | Deployment Environment | Docker Compose |
+| Movie Poster Artwork | TMDB API |
 
 ---
 
@@ -117,6 +118,7 @@ The application combines machine learning recommendations with user-facing featu
 | 👤 User Profiles | Maintain user-specific application information. |
 | 📊 Model Insights | Explore recommendation performance and evaluation metrics. |
 | 🗄️ Persistent Storage | Store user information and interactions in PostgreSQL. |
+| 🖼️ Dynamic Movie Posters | Integrates the TMDB API to fetch and display movie poster artwork. |
 
 ---
 
@@ -668,6 +670,12 @@ Maintains application data such as user accounts, ratings, and user interactions
 
 Contains the trained recommendation models and supporting artifacts used during inference.
 
+**TMDB API — Movie Artwork Integration**
+
+WatchNEXT integrates The Movie Database (TMDB) API to retrieve movie poster artwork and enhance the visual movie discovery experience.
+
+TMDB provides movie artwork, while MovieLens 32M remains the primary dataset powering the recommendation algorithms and model evaluation.
+
 **Docker Compose**
 
 Provides a consistent environment for orchestrating the application services.
@@ -1205,15 +1213,26 @@ Potential future research directions:
 
 # 📚 Dataset and Acknowledgements
 
-WatchNEXT uses the **MovieLens 32M dataset** provided by GroupLens Research.
+### MovieLens 32M Dataset
 
-Dataset: https://grouplens.org/datasets/movielens/32m/
+WatchNEXT uses the **MovieLens 32M dataset**, provided by GroupLens Research.
 
-Reference:
+- **Dataset:** [MovieLens 32M](https://grouplens.org/datasets/movielens/32m/)
 
-Harper, F. M., & Konstan, J. A. (2015). The MovieLens Datasets: History and Context. *ACM Transactions on Interactive Intelligent Systems.*
+**Research Reference:**
 
-Raw dataset files are excluded from version control due to their size.
+Harper, F. M., & Konstan, J. A. (2015). *The MovieLens Datasets: History and Context.* ACM Transactions on Interactive Intelligent Systems.
+
+> Raw dataset files are excluded from version control due to their size.
+
+### TMDB API Integration
+
+WatchNEXT integrates **The Movie Database (TMDB) API** to retrieve movie poster artwork displayed throughout the application.
+
+- **Website:** [The Movie Database](https://www.themoviedb.org/)
+- **API Documentation:** [TMDB Developer Documentation](https://developer.themoviedb.org/docs)
+
+TMDB provides movie artwork for the frontend, while MovieLens 32M powers the recommendation engine and model evaluation.
 
 ---
 
