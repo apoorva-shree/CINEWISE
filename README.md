@@ -1083,28 +1083,24 @@ pytest
 
 # 🛠️ Technology Stack
 
-| Layer | Technology | Purpose |
+| **Category** | **Technologies** | **Purpose** |
 |---|---|---|
-| Language | Python 3.12+ | Core application and ML development |
-| Data Processing | Pandas, NumPy | Data manipulation |
-| Columnar Processing | PyArrow | Efficient data handling |
-| Scientific Computing | SciPy | Sparse matrices and numerical operations |
-| Machine Learning | Scikit-learn | Recommendation algorithms |
-| Model Persistence | Joblib | Saving and loading model objects |
-| Backend | FastAPI | REST API development |
-| Validation | Pydantic | Request and response validation |
-| ASGI Server | Uvicorn | Backend application serving |
-| Frontend | Streamlit | Interactive user interface |
-| Database | PostgreSQL | Persistent application storage |
-| ORM | SQLAlchemy | Database interaction |
-| Database Driver | Psycopg | PostgreSQL connectivity |
-| Authentication | JWT / HS256 | Token-based authentication |
-| Password Security | Argon2id | Password hashing |
+| Language | Python 3.12+ | Core development |
+| Data Processing | NumPy, Pandas, PyArrow | Data manipulation and processing |
+| Machine Learning | Scikit-learn, SciPy | Recommendation algorithms and numerical computing |
+| Model Persistence | Joblib | Saving and loading model artifacts |
+| Backend | FastAPI, Uvicorn | REST API development and serving |
+| Data Validation & Configuration | Pydantic, Pydantic Settings, python-dotenv | Data validation and configuration management |
+| Database | PostgreSQL, SQLAlchemy, Psycopg | Relational database and application data access |
+| Authentication | PyJWT, pwdlib (Argon2) | JWT authentication and password hashing |
+| Frontend | Streamlit | Interactive application interface |
+| HTTP Client | Requests, HTTPX | HTTP communication and API testing |
+| External API | TMDB API | Movie poster artwork |
+| Visualization | Matplotlib, Plotly | Data visualization and model insights |
 | Testing | Pytest | Automated testing |
-| HTTP Testing | HTTPX | API testing |
-| Visualization | Matplotlib, Plotly | Data and recommendation insights |
-| Containerization | Docker | Application containerization |
-| Orchestration | Docker Compose | Multi-service management |
+| Database Migrations | Alembic | Database schema migration support |
+| Utilities | tqdm | Progress bars for processing tasks |
+| Containerization | Docker, Docker Compose | Containerization and service orchestration |
 
 ---
 
