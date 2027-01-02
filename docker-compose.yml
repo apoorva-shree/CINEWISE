@@ -1,17 +1,17 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: cinewise-postgres
+    container_name: watchnext-postgres
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-cinewise}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cinewise_dev_password}
       POSTGRES_DB: ${POSTGRES_DB:-cinewise}
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cinewise} -d ${POSTGRES_DB:-cinewise}"]
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cinewise} -d ${POSTGRES_DB:-cinewise}" ]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -34,7 +34,7 @@ services:
     command: >
       sh -c "python scripts/seed_db.py && uvicorn app.backend.main:app --host 0.0.0.0 --port 8000"
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')" ]
       interval: 10s
       timeout: 5s
       retries: 6
